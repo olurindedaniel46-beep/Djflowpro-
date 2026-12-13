@@ -1,4 +1,4 @@
-/* onlinechat.js - Online DJ Chat for DJ Flow Pro (Firebase free plan, text only) */
+/* onlinechat.js - Online DJ Chat for DJ Flow Pro (Firebase free plan) */
 
 let ocCfg=null;
 let ocSession=null;
@@ -15,6 +15,8 @@ let ocLastTs=0;
 let ocTick=0;
 let ocPollCount=0;
 let ocChats=[];
+let ocNotifyEnabled=false;
+let ocPresenceTimer=null;
 
 try{ocCfg=JSON.parse(localStorage.getItem('djflow_fb')||'null')}catch(e){}
 try{ocSession=JSON.parse(localStorage.getItem('djflow_session')||'null')}catch(e){}
@@ -145,6 +147,9 @@ function buildOnlinePage(){
    display:flex;flex-direction:column;gap:6px;padding:8px;
    background:#10121b;border:1px solid #343a53;border-radius:12px
   }
+  .ocemoji{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;padding:8px;background:#191c2b;border-radius:10px}
+  .ocemoji button{padding:6px 8px;background:#2f3a5c;color:white;font-size:19px}
+  .ocstatus{font-size:11px;color:#42e8c5}
  `;
  document.head.append(style);
 
@@ -219,8 +224,12 @@ function buildOnlinePage(){
     <input id="ocFind" placeholder="@username" autocapitalize="none">
     <button onclick="ocFindUser()">Chat</button>
    </div>
+   <div class="actions" style="margin:10px 0">
+    <button onclick="ocCreateGroupPrompt()">👥 Create group</button>
+    <button onclick="ocEnableNotifications()" style="background:#2f3a5c;color:white">🔔 Enable notifications</button>
+   </div>
    <div id="ocChatList"></div>
-   <div class="chatnote">Online chat goes through Google's Firebase servers. Text only. Do not share passwords or private details.</div>
+   <div class="chatnote">Online text chat. Emojis and DJ groups are supported. Notifications need browser permission and may only appear while the app/browser can run.</div>
   </div>
 
   <div id="ocChatView" style="display:none">
@@ -230,7 +239,9 @@ function buildOnlinePage(){
     <div class="chatinfo"><strong id="ocChatTitle"></strong><small id="ocChatSub"></small></div>
    </div>
    <div id="ocMsgs" class="ocmsgs"></div>
+   <div id="ocEmojiTray" class="ocemoji" style="display:none"></div>
    <div class="chatrow" style="margin-top:8px">
+    <button onclick="ocToggleEmoji()" style="background:#2f3a5c;color:white">😊</button>
     <input id="ocInput" placeholder="Type a message" maxlength="1000"
      onkeydown="if(event.key==='Enter')ocSend()">
     <button onclick="ocSend()">Send</button>
@@ -385,6 +396,7 @@ async function ocForgot(){
 }
 
 function ocSignOut(){
+ if(ocPresenceTimer){clearInterval(ocPresenceTimer);ocPresenceTimer=null}
  ocSession=null;
  ocToken='';
  ocTokenExp=0;
@@ -419,6 +431,9 @@ async function ocEnterApp(){
   ocSetMe();
   await ocEnsureAdminDm();
   await ocLoadList();
+  ocHeartbeat();
+  if(ocPresenceTimer)clearInterval(ocPresenceTimer);
+  ocPresenceTimer=setInterval(ocHeartbeat,30000);
  }catch(e){
   const msg=ocFail(e);
   if(ocView!=='list'){
@@ -501,8 +516,8 @@ function ocRenderList(){
   const row=document.createElement('div');
   row.className='chatitem';
   const av=document.createElement('div');
-  av.className='avatar'+(r.kind==='community'?' group':'');
-  av.textContent=r.kind==='community'?'👥':(r.title||'?').charAt(0).toUpperCase();
+  av.className='avatar'+(['community','group'].includes(r.kind)?' group':'');
+  av.textContent=['community','group'].includes(r.kind)?'👥':(r.title||'?').charAt(0).toUpperCase();
   const info=document.createElement('div');
   info.className='chatinfo';
   const nm=document.createElement('strong');
@@ -522,6 +537,8 @@ function ocRenderList(){
 function ocOpenRow(r){
  if(r.kind==='community'){
   ocOpenChat({kind:'community',path:'community/messages',title:'DJ Flow Community',sub:'Everyone on DJ Flow Pro'});
+ }else if(r.kind==='group'){
+  ocOpenChat({kind:'group',id:r.id,members:r.members,path:'chats/'+r.id+'/messages',title:r.title,sub:'DJ group'});
  }else{
   ocOpenChat({
    kind:'dm',id:r.id,otherUid:r.otherUid,path:'chats/'+r.id+'/messages',
@@ -530,178 +547,11 @@ function ocOpenRow(r){
  }
 }
 
-async function ocFindUser(){
- const raw=ocEl('ocFind').value.trim().toLowerCase().replace(/^@/,'');
- if(!/^[a-z0-9_]{3,20}$/.test(raw)){
-  ocNote('Type a username (3 to 20 letters, numbers or underscores).');
-  return;
- }
- ocNote('Searching...');
- try{
-  const uid=await ocDb('GET','usernames/'+raw);
-  if(!uid){ocNote('No one has the username @'+raw+'.');return}
-  if(uid===ocSession.uid){ocNote('That is you!');return}
-  const p=await ocDb('GET','profiles/'+uid);
-  if(!p){ocNote('That person has not finished setting up.');return}
-  const id=ocDmId(ocSession.uid,uid);
-  const mine=await ocDb('GET','userChats/'+ocSession.uid+'/'+id);
-  if(!mine)await ocCreateDm(uid,p.name,p.username);
-  ocEl('ocFind').value='';
-  ocOpenChat({
-   kind:'dm',id:id,otherUid:uid,path:'chats/'+id+'/messages',
-   title:p.name+(uid===ocAdmin?' 👑 Admin':''),sub:'@'+p.username
-  });
- }catch(e){
-  ocNote(ocFail(e));
- }
-}
-
-/* ---------- Conversation ---------- */
-function ocOpenChat(chat){
- ocCurrent=chat;
- ocMsgs=[];
- ocShown=new Set();
- ocLastTs=0;
- ocPollCount=0;
- ocEl('ocChatTitle').textContent=chat.title;
- ocEl('ocChatSub').textContent=chat.sub||'';
- const av=ocEl('ocChatAvatar');
- av.className='avatar'+(chat.kind==='community'?' group':'');
- av.textContent=chat.kind==='community'?'👥':(chat.title||'?').charAt(0).toUpperCase();
- ocEl('ocMsgs').innerHTML='';
- ocShow('chat');
- ocLoadMessages(true);
-}
-
-function ocCloseChat(){
- ocCurrent=null;
- ocShow('list');
- ocLoadList();
-}
-
-async function ocLoadMessages(full){
- const chat=ocCurrent;
- if(!chat)return;
- try{
-  const enc=encodeURIComponent;
-  const q=full
-   ?'orderBy='+enc('"ts"')+'&limitToLast=50'
-   :'orderBy='+enc('"ts"')+'&startAt='+(ocLastTs+1);
-  const data=await ocDb('GET',chat.path,undefined,q);
-  if(ocCurrent!==chat)return;
-  const items=data?Object.keys(data)
-   .map(k=>Object.assign({key:k},data[k]))
-   .filter(m=>m&&m.text!==undefined):[];
-  items.sort((a,b)=>a.ts-b.ts);
-  if(full){ocMsgs=[];ocShown=new Set()}
-  let added=false;
-  items.forEach(m=>{
-   if(!ocShown.has(m.key)){
-    ocShown.add(m.key);
-    ocMsgs.push(m);
-    added=true;
-   }
-  });
-  ocMsgs.forEach(m=>{if(m.ts>ocLastTs)ocLastTs=m.ts});
-  if(full||added)ocRenderMsgs();
- }catch(e){
-  ocNote(ocFail(e));
- }
-}
-
-function ocRenderMsgs(){
- const box=ocEl('ocMsgs');
- box.innerHTML='';
- if(!ocMsgs.length){
-  const p=document.createElement('p');
-  p.textContent='No messages yet. Say hello! 👋';
-  box.append(p);
-  return;
- }
- const me=ocSession.uid;
- ocMsgs.forEach(m=>{
-  const mine=m.from===me;
-  const b=document.createElement('div');
-  b.className='msg '+(mine?'me':'them');
-  if(!mine){
-   const w=document.createElement('span');
-   w.className='who';
-   w.textContent=(m.from===ocAdmin?'👑 ':'')+(m.name||'DJ');
-   b.append(w);
-  }
-  const t=document.createElement('span');
-  t.textContent=m.text;
-  b.append(t);
-  const when=document.createElement('span');
-  when.className='when';
-  when.textContent=chatTime(m.ts);
-  b.append(when);
-  if(ocCurrent&&ocCurrent.kind==='community'&&me===ocAdmin){
-   const d=document.createElement('button');
-   d.textContent='🗑';
-   d.style.cssText='background:none;padding:2px 6px;font-size:12px';
-   d.onclick=()=>ocDeleteMsg(m.key);
-   b.append(d);
-  }
-  box.append(b);
- });
- box.scrollTop=box.scrollHeight;
-}
-
-async function ocSend(){
- const input=ocEl('ocInput');
- const text=input.value.trim().slice(0,1000);
- if(!text||!ocCurrent||!ocProfile)return;
- input.value='';
- const chat=ocCurrent;
- try{
-  await ocDb('POST',chat.path,{
-   from:ocSession.uid,
-   name:ocProfile.name,
-   text:text,
-   ts:{'.sv':'timestamp'}
-  });
-  if(chat.kind==='dm'){
-   try{
-    const me=ocSession.uid;
-    const last=text.slice(0,60);
-    const upd={};
-    upd['userChats/'+me+'/'+chat.id+'/last']=last;
-    upd['userChats/'+me+'/'+chat.id+'/ts']={'.sv':'timestamp'};
-    upd['userChats/'+chat.otherUid+'/'+chat.id+'/last']=last;
-    upd['userChats/'+chat.otherUid+'/'+chat.id+'/ts']={'.sv':'timestamp'};
-    await ocDb('PATCH','',upd);
-   }catch(e){}
-  }
-  await ocLoadMessages(false);
- }catch(e){
-  input.value=text;
-  ocNote(ocFail(e));
- }
-}
-
-async function ocDeleteMsg(key){
- if(!confirm('Delete this message for everyone?'))return;
- try{
-  await ocDb('DELETE','community/messages/'+key);
-  ocMsgs=ocMsgs.filter(m=>m.key!==key);
-  ocRenderMsgs();
- }catch(e){
-  ocNote(ocFail(e));
- }
-}
-
-/* ---------- Refresh every few seconds (only while visible) ---------- */
-setInterval(()=>{
- const page=ocEl('page-online');
- if(!page||!page.classList.contains('active')||document.hidden||!ocSession)return;
- if(ocView==='chat'){
-  ocPollCount++;
-  ocLoadMessages(ocPollCount%8===0);
- }else if(ocView==='list'){
-  ocTick++;
-  if(ocTick%3===0)ocLoadList();
- }
-},4000);
-
-buildOnlinePage();
+/* ---------- Create DJ groups ---------- */
+async function ocCreateGroupPrompt(){
+ const name=prompt('Enter a name for your DJ group:');
+ if(!name||!name.trim())return;
+ const raw=prompt('Enter the usernames of the DJs to add, separated by commas (include @ or leave it out):');
+ if(!raw)return;
+ const names=[...new Set(raw.split(',').map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean))];
+ if(!names.length){ocNote('Add at lea
