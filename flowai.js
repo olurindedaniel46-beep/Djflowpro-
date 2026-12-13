@@ -574,3 +574,154 @@ function flowQuick(message) {
   flowAdd(message, 'me');
   sendFlowOnline(message);
 }
+
+/* ===== DJ FLOW PRO: ONLINE CLOUDFLARE AI ===== */
+
+const FLOW_WORKER_URL = 'https://lingering-paper-4862djflowpro-ai.olurindedaniel46.workers.dev';
+
+function aiReady() {
+    return !!navigator.onLine;
+}
+
+function updateAIStatus(extra) {
+    const el = document.getElementById('aiStatus');
+    if (!el) return;
+
+    el.textContent =
+        (navigator.onLine
+            ? '🟢 Internet connection detected. '
+            : '🔴 You appear to be offline. ') +
+        (extra || 'Flow AI uses the secure Cloudflare Worker.');
+}
+
+function buildMorePage() {
+    const page = document.getElementById('page-more');
+    if (!page) return;
+
+    page.innerHTML = `
+        <h2>☰ More</h2>
+        <div class="chatbox">
+            <h3 style="margin-top:0">🤖 Flow AI (online)</h3>
+            <p id="aiStatus" style="font-size:13px;color:#aeb5ca"></p>
+            <div class="chatnote">
+                Flow AI is connected through your secure Cloudflare Worker.
+                Your AI API secret stays on Cloudflare and is not stored
+                in this app or on this phone.
+            </div>
+            <div class="actions" style="margin-top:10px">
+                <button onclick="testAI()">✅ Test Flow AI</button>
+            </div>
+        </div>
+        <div class="soon" style="margin-top:12px">
+            Your music library, decks and playlists work as before.
+        </div>
+    `;
+
+    updateAIStatus('Ready to test.');
+}
+
+async function askGemini(question) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 35000);
+
+    try {
+        const response = await fetch(FLOW_WORKER_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                message: question
+            }),
+            signal: controller.signal
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const message = typeof data.error === 'string'
+                ? data.error
+                : (data.error && data.error.message) ||
+                  'The AI service returned an error.';
+
+            throw new Error(message + ' (HTTP ' + response.status + ')');
+        }
+
+        if (!data.reply || typeof data.reply !== 'string') {
+            throw new Error(
+                'The Worker responded, but no reply was returned.'
+            );
+        }
+
+        return cleanAI(data.reply);
+
+    } catch (error) {
+        if (error.name === 'AbortError') {
+            throw new Error(
+                'Flow AI took too long to answer. Please try again.'
+            );
+        }
+
+        if (error instanceof TypeError) {
+            throw new Error(
+                'Could not reach Flow AI. Check your internet connection.'
+            );
+        }
+
+        throw error;
+
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function testAI() {
+    updateAIStatus('Testing the secure connection...');
+
+    try {
+        const answer = await askGemini(
+            'Say hello in one short sentence and tell me you are Flow, the DJ assistant.'
+        );
+
+        updateAIStatus(
+            '✅ Connected successfully! Flow replied: ' + answer
+        );
+
+    } catch (error) {
+        updateAIStatus(
+            '❌ ' + (error.message || 'Connection test failed.')
+        );
+    }
+}
+
+/* Remove old Gemini API-key instructions from Flow's replies. */
+
+const _oldFlowReply = flowReply;
+
+flowReply = function(text) {
+    _oldFlowReply(text);
+
+    const box = document.getElementById('flowMessages');
+
+    if (box) {
+        const last = box.lastElementChild;
+
+        if (last && last.classList.contains('flow')) {
+            last.textContent = last.textContent
+                .replace(
+                    /add a Gemini key in More → Flow AI and I can answer any question when you are online\./gi,
+                    'connect to the internet and I can answer your questions online.'
+                )
+                .replace(
+                    /add your Gemini key in More → Flow AI/gi,
+                    'connect to the internet to use Flow AI'
+                );
+        }
+    }
+};
+
+/* Refresh the More page with the new online settings. */
+buildMorePage();
+
+/* ===== END OF ONLINE FLOW AI CONNECTION ===== */
+     
