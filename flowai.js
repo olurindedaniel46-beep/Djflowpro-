@@ -523,3 +523,54 @@ async function askGemini(question){
  }
  throw lastErr||new Error('Flow could not get an answer in time.');
 }
+
+/* DJ FLOW PRO - CLOUDFLARE AI CONNECTION */
+const FLOW_WORKER_URL =
+  'https://lingering-paper-4862djflowpro-ai.olurindedaniel46.workers.dev';
+
+async function sendFlowOnline(message) {
+  const waiting = flowAdd('Flow is thinking... 💭', 'flow');
+
+  try {
+    const response = await fetch(FLOW_WORKER_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'AI connection failed.');
+    }
+
+    waiting.textContent =
+      data.reply || 'Flow could not generate a response.';
+
+  } catch (error) {
+    waiting.textContent =
+      '⚠️ Flow could not connect. Check your internet and try again. ' +
+      error.message;
+  }
+
+  const box = document.getElementById('flowMessages');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+function flowSend() {
+  const input = document.getElementById('flowInput');
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  input.value = '';
+  flowAdd(message, 'me');
+  sendFlowOnline(message);
+}
+
+function flowQuick(message) {
+  flowAdd(message, 'me');
+  sendFlowOnline(message);
+}
