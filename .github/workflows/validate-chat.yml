@@ -1,0 +1,23 @@
+name: Validate DJ Flow Pro chat
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "onlinechat.js"
+      - ".github/workflows/validate-chat.yml"
+  push:
+    branches: [chat-social-upgrade]
+    paths:
+      - "onlinechat.js"
+      - ".github/workflows/validate-chat.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check online chat JavaScript syntax
+        run: node --check onlinechat.js
