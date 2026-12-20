@@ -506,11 +506,13 @@ function ocRenderList(){
  const rows=[];
  rows.push({kind:'community',title:'DJ Flow Community',sub:'Everyone on DJ Flow Pro (group)',ts:0,pin:1});
  ocChats.forEach(c=>{
-  const isAdmin=c.uid===ocAdmin;
-  rows.push({
-   kind:'dm',id:c.id,otherUid:c.uid,title:c.name||'DJ',username:c.username,
-   sub:c.last||'Say hello 👋',ts:c.ts||0,isAdmin:isAdmin,pin:isAdmin?0:2
-  });
+  if(c.type==='group'){
+   rows.push({kind:'group',id:c.id,members:c.members,title:c.name||'DJ group',sub:'Group chat',ts:c.ts||0,pin:2});
+  }else{
+   const isAdmin=c.uid===ocAdmin;
+   rows.push({kind:'dm',id:c.id,otherUid:c.uid,title:c.name||'DJ',username:c.username,
+    sub:c.last||'Say hello 👋',ts:c.ts||0,isAdmin:isAdmin,pin:isAdmin?0:2});
+  }
  });
  rows.sort((a,b)=>a.pin-b.pin||(b.ts||0)-(a.ts||0));
  rows.forEach(r=>{
