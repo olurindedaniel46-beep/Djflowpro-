@@ -7,7 +7,7 @@ const checks = [
   ['Friend request code exists', /async function ocSendFriendRequest\(/.test(source)],
   ['Friend acceptance code exists', /async function ocAcceptFriend\(/.test(source)],
   ['Friend decline code exists', /async function ocDeclineFriend\(/.test(source)],
-  ['No client-side phone contact matching is falsely implemented', /Phone contact matching requires verification|contact matching requires verification/i.test(source)]
+  ['No client-side phone contact matching is falsely implemented', /Phone contact matching requires verified phone-number setup/i.test(source)]
 ];
 
 let failed = false;
