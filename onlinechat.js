@@ -218,10 +218,10 @@ function buildOnlinePage(){
     No admin yet. If you are DJ DO, tap the button below. Do this before sharing the app with anyone.
     <br><button onclick="ocClaimAdmin()" style="margin-top:8px">👑 Claim admin (DJ DO)</button>
    </div>
-   <p style="margin:12px 0 0;font-size:13px;color:#aeb5ca">Start a personal chat with a username:</p>
+   <p style="margin:12px 0 0;font-size:13px;color:#aeb5ca">Find a DJ by username and send a friend request:</p>
    <div class="chatrow">
     <input id="ocFind" placeholder="@username" autocapitalize="none">
-    <button onclick="ocFindUser()">Chat</button>
+    <button onclick="ocFindUser()">Send request</button>
    </div>
    <div class="actions" style="margin:10px 0">
     <button onclick="ocCreateGroupPrompt()">👥 Create group</button>
@@ -231,7 +231,7 @@ function buildOnlinePage(){
     <button onclick="ocEnableNotifications()" style="background:#2f3a5c;color:white">🔔 Enable notifications</button>
    </div>
    <div id="ocChatList"></div>
-   <div class="chatnote">Online text chat. Emojis and DJ groups are supported. Notifications need browser permission and may only appear while the app/browser can run.</div>
+   <div class="chatnote">Online text chat with friend requests, DJ groups and emojis. Phone contact matching requires verified phone-number setup. Notifications work while the app/browser can run.</div>
   </div>
 
   <div id="ocChatView" style="display:none">
