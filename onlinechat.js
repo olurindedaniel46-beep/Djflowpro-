@@ -177,8 +177,7 @@ function buildOnlinePage(){
 
   <div id="ocAuthView" style="display:none">
    <div class="chatbox">
-    <div class="octabs">
-     <button id="ocTabLogin" class="active" onclick="ocAuthTab('login')">Sign in</button>
+    <div class="octabs">     <button id="ocTabLogin" class="active" onclick="ocAuthTab('login')">Sign in</button>
      <button id="ocTabReg" onclick="ocAuthTab('register')">Register</button>
     </div>
     <div id="ocRegFields" style="display:none">
@@ -226,6 +225,9 @@ function buildOnlinePage(){
    </div>
    <div class="actions" style="margin:10px 0">
     <button onclick="ocCreateGroupPrompt()">👥 Create group</button>
+    <button onclick="ocShowFriends()">🤝 Friends & requests</button>
+    <button onclick="ocDiscoverDjs()">🔎 Discover DJs</button>
+    <button onclick="ocAddFromContacts()">📱 Add from contacts</button>
     <button onclick="ocEnableNotifications()" style="background:#2f3a5c;color:white">🔔 Enable notifications</button>
    </div>
    <div id="ocChatList"></div>
@@ -357,8 +359,7 @@ async function ocSubmitAuth(){
    ocSetSession(data);
   }
   ocEl('ocPass').value='';
-  await ocEnterApp();
- }catch(e){
+  await ocEnterApp(); }catch(e){
   ocNote(ocFail(e));
  }finally{
   btn.disabled=false;
@@ -534,24 +535,227 @@ function ocRenderList(){
  });
 }
 
-function ocOpenRow(r){
- if(r.kind==='community'){
-  ocOpenChat({kind:'community',path:'community/messages',title:'DJ Flow Community',sub:'Everyone on DJ Flow Pro'});
- }else if(r.kind==='group'){
-  ocOpenChat({kind:'group',id:r.id,members:r.members,path:'chats/'+r.id+'/messages',title:r.title,sub:'DJ group'});
- }else{
-  ocOpenChat({
-   kind:'dm',id:r.id,otherUid:r.otherUid,path:'chats/'+r.id+'/messages',
-   title:r.title+(r.isAdmin?' 👑 Admin':''),sub:r.username?'@'+r.username:''
+/* Friends and DJ discovery */
+async function ocFindUser(){
+ const username=ocEl('ocFind').value.trim().toLowerCase().replace(/^@/,'');
+ if(!/^[a-z0-9_]{3,20}$/.test(username)){ocNote('Enter a valid username.');return}
+ try{
+  const uid=await ocPublicGet('usernames/'+username);
+  if(!uid){ocNote('No DJ found with @'+username+'.');return}
+  if(uid===ocSession.uid){ocNote('That is your own username.');return}
+  const p=await ocPublicGet('profiles/'+uid);
+  if(!p){ocNote('DJ profile not found.');return}
+  await ocSendFriendRequest(uid,p);
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocSendFriendRequest(uid,p){
+ try{
+  if(await ocDb('GET','friends/'+ocSession.uid+'/'+uid)){ocNote('You are already friends with @'+p.username+'.');return}
+  if(await ocDb('GET','friendRequests/'+uid+'/'+ocSession.uid)){ocNote('Your request is already pending.');return}
+  if(await ocDb('GET','friendRequests/'+ocSession.uid+'/'+uid)){ocNote('This DJ has already requested you. Accept it in Friends & requests.');return}
+  const req={uid:ocSession.uid,name:ocProfile.name,username:ocProfile.username,ts:{'.sv':'timestamp'}};
+  const u={};u['friendRequests/'+uid+'/'+ocSession.uid]=req;
+  u['sentRequests/'+ocSession.uid+'/'+uid]={uid:uid,name:p.name,username:p.username,ts:{'.sv':'timestamp'}};
+  await ocDb('PATCH','',u);
+  ocNote('Friend request sent. They must accept before private chat opens.');
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocShowFriends(){
+ try{
+  const [friends,incoming,sent]=await Promise.all([
+   ocDb('GET','friends/'+ocSession.uid),
+   ocDb('GET','friendRequests/'+ocSession.uid),
+   ocDb('GET','sentRequests/'+ocSession.uid)
+  ]);
+  const box=ocEl('ocChatList');box.innerHTML='';
+  const heading=t=>{const h=document.createElement('h3');h.textContent=t;box.append(h)};
+  const rowFor=(p,action,label)=>{
+   const row=document.createElement('div');row.className='chatitem';
+   const info=document.createElement('div');info.className='chatinfo';
+   const name=document.createElement('strong');name.textContent=p.name||'DJ';
+   const user=document.createElement('small');user.textContent='@'+(p.username||'unknown');
+   info.append(name,user);row.append(info);
+   if(action){const b=document.createElement('button');b.textContent=label;b.onclick=action;row.append(b)}
+   box.append(row);return row;
+  };
+  heading('Incoming friend requests');
+  const requests=Object.values(incoming||{});
+  if(!requests.length){const p=document.createElement('p');p.textContent='No pending requests.';box.append(p)}
+  requests.forEach(p=>{
+   const row=rowFor(p,()=>ocAcceptFriend(p.uid,p),'Accept');
+   const decline=document.createElement('button');decline.textContent='Decline';decline.style.background='#2f3a5c';
+   decline.onclick=()=>ocDeclineFriend(p.uid);row.append(decline);
   });
- }
+  heading('Friends');
+  const list=Object.values(friends||{});
+  if(!list.length){const p=document.createElement('p');p.textContent='No friends yet. Discover DJs or search by username.';box.append(p)}
+  list.forEach(p=>rowFor(p,()=>ocOpenFriendChat(p),'Chat'));
+  heading('Requests sent');
+  const outgoing=Object.values(sent||{});
+  if(!outgoing.length){const p=document.createElement('p');p.textContent='No outgoing requests.';box.append(p)}
+  outgoing.forEach(p=>rowFor(p,null,'Pending'));
+  const back=document.createElement('button');back.textContent='← Back to chats';back.onclick=ocLoadList;box.append(back);
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocAcceptFriend(uid,p){
+ try{
+  const mine={uid:uid,name:p.name,username:p.username,ts:{'.sv':'timestamp'}};
+  const other={uid:ocSession.uid,name:ocProfile.name,username:ocProfile.username,ts:{'.sv':'timestamp'}};
+  const u={};u['friends/'+ocSession.uid+'/'+uid]=mine;u['friends/'+uid+'/'+ocSession.uid]=other;
+  u['friendRequests/'+ocSession.uid+'/'+uid]=null;u['friendRequests/'+uid+'/'+ocSession.uid]=null;
+  u['sentRequests/'+ocSession.uid+'/'+uid]=null;u['sentRequests/'+uid+'/'+ocSession.uid]=null;
+  await ocDb('PATCH','',u);
+  const id=await ocCreateDm(uid,p.name,p.username);
+  await ocLoadList();
+  ocOpenChat({kind:'dm',id:id,otherUid:uid,path:'chats/'+id+'/messages',title:p.name,sub:'@'+p.username});
+  ocNote('Request accepted. You can now chat.');
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocDeclineFriend(uid){
+ try{
+  const u={};u['friendRequests/'+ocSession.uid+'/'+uid]=null;u['sentRequests/'+uid+'/'+ocSession.uid]=null;
+  await ocDb('PATCH','',u);await ocShowFriends();ocNote('Request declined.');
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocOpenFriendChat(p){
+ try{
+  const id=ocDmId(ocSession.uid,p.uid);
+  if(!await ocDb('GET','userChats/'+ocSession.uid+'/'+id)){ocNote('Friend chat is not ready. Refresh and try again.');return}
+  ocOpenChat({kind:'dm',id:id,otherUid:p.uid,path:'chats/'+id+'/messages',title:p.name,sub:'@'+p.username});
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocDiscoverDjs(){
+ try{
+  const profiles=await ocPublicGet('profiles');const box=ocEl('ocChatList');box.innerHTML='';
+  const h=document.createElement('h3');h.textContent='Discover DJs';box.append(h);
+  const entries=Object.entries(profiles||{}).filter(([uid,p])=>uid!==ocSession.uid&&p&&p.username);
+  entries.sort((a,b)=>a[1].username.localeCompare(b[1].username));
+  if(!entries.length){const p=document.createElement('p');p.textContent='No other DJs found yet.';box.append(p)}
+  entries.forEach(([uid,p])=>{
+   const row=document.createElement('div');row.className='chatitem';
+   const info=document.createElement('div');info.className='chatinfo';
+   const n=document.createElement('strong');n.textContent=p.name||'DJ';
+   const un=document.createElement('small');un.textContent='@'+p.username;info.append(n,un);row.append(info);
+   const b=document.createElement('button');b.textContent='Add friend';b.onclick=()=>ocSendFriendRequest(uid,p);row.append(b);box.append(row);
+  });
+  const back=document.createElement('button');back.textContent='← Back to chats';back.onclick=ocLoadList;box.append(back);
+ }catch(e){ocNote('Could not load DJ directory. '+ocFail(e))}
+}
+async function ocAddFromContacts(){
+ if(!navigator.contacts||!navigator.contacts.select){ocNote('This browser does not support contact selection. Search DJs by username instead.');return}
+ try{
+  const contacts=await navigator.contacts.select(['name','tel'],{multiple:true});
+  ocNote(contacts.length?'Contacts selected. Phone matching is not enabled because phone numbers are not verified. Search their DJ username to add them.':'No contacts selected.');
+ }catch(e){ocNote(e.name==='AbortError'?'Contact selection cancelled.':'Could not open contacts.')}
 }
 
-/* ---------- Create DJ groups ---------- */
+/* Groups */
 async function ocCreateGroupPrompt(){
- const name=prompt('Enter a name for your DJ group:');
- if(!name||!name.trim())return;
- const raw=prompt('Enter the usernames of the DJs to add, separated by commas (include @ or leave it out):');
- if(!raw)return;
+ const name=prompt('Enter a name for your DJ group:');if(!name||!name.trim())return;
+ const raw=prompt('Enter registered DJ usernames, separated by commas:');if(!raw)return;
  const names=[...new Set(raw.split(',').map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean))];
- if(!names.length){ocNote('Add at lea
+ try{
+  const members={};members[ocSession.uid]=true;const profiles={};
+  profiles[ocSession.uid]={name:ocProfile.name,username:ocProfile.username};
+  for(const username of names){
+   const uid=await ocPublicGet('usernames/'+username);if(!uid||uid===ocSession.uid)continue;
+   const p=await ocPublicGet('profiles/'+uid);if(p){members[uid]=true;profiles[uid]=p}
+  }
+  if(Object.keys(members).length<2){ocNote('Add at least one registered DJ.');return}
+  const id='group_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+  const meta={type:'group',name:name.trim().slice(0,50),members:members,createdBy:ocSession.uid,ts:{'.sv':'timestamp'}};
+  const u={};u['chats/'+id+'/meta']=meta;
+  Object.keys(profiles).forEach(uid=>{u['userChats/'+uid+'/'+id]={type:'group',name:meta.name,members:members,ts:{'.sv':'timestamp'}}});
+  await ocDb('PATCH','',u);await ocLoadList();
+  ocOpenChat({kind:'group',id:id,members:members,path:'chats/'+id+'/messages',title:meta.name,sub:'DJ group'});
+ }catch(e){ocNote(ocFail(e))}
+}
+
+/* Message handling */
+function chatTime(v){const n=Number(v||0);return n?new Date(n).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}
+function ocOpenChat(c){
+ ocCurrent=c;ocMsgs=[];ocShown.clear();ocLastTs=0;
+ ocEl('ocChatAvatar').textContent=(c.title||'D').charAt(0).toUpperCase();
+ ocEl('ocChatTitle').textContent=c.title||'Chat';ocEl('ocChatSub').textContent=c.sub||'';
+ ocShow('chat');ocLoadMessages();if(ocTick)clearInterval(ocTick);ocTick=setInterval(ocLoadMessages,5000);
+}
+function ocCloseChat(){if(ocTick){clearInterval(ocTick);ocTick=0}ocCurrent=null;ocShow('list');ocLoadList()}
+async function ocLoadMessages(){
+ if(!ocCurrent||!ocSession)return;
+ try{
+  const data=await ocDb('GET',ocCurrent.path);const entries=Object.entries(data||{}).sort((a,b)=>(Number(a[1].ts)||0)-(Number(b[1].ts)||0));
+  const box=ocEl('ocMsgs');box.innerHTML='';
+  entries.slice(-150).forEach(([id,m])=>{
+   const row=document.createElement('div');row.style.cssText='max-width:85%;padding:8px 10px;border-radius:12px;background:'+(m.uid===ocSession.uid?'#174d48':'#252b40')+';align-self:'+(m.uid===ocSession.uid?'flex-end':'flex-start');
+   const who=document.createElement('strong');who.textContent=m.name||'DJ';who.style.cssText='font-size:11px;display:block';
+   const body=document.createElement('div');body.textContent=m.text||'';body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
+   const time=document.createElement('small');time.textContent=chatTime(m.ts);time.style.opacity='.65';
+   row.append(who,body,time);box.append(row);
+  });box.scrollTop=box.scrollHeight;
+ }catch(e){ocNote(ocFail(e))}
+}
+async function ocSend(){
+ if(!ocCurrent)return;const input=ocEl('ocInput');const value=input.value.trim();if(!value)return;
+ input.disabled=true;
+ try{await ocDb('POST',ocCurrent.path,{uid:ocSession.uid,name:ocProfile.name,text:value.slice(0,1000),ts:{'.sv':'timestamp'}});input.value='';await ocLoadMessages()}
+ catch(e){ocNote(ocFail(e))}finally{input.disabled=false;input.focus()}
+}
+function ocToggleEmoji(){
+ const tray=ocEl('ocEmojiTray');
+ if(tray.style.display!=='none'){tray.style.display='none';return}
+ tray.innerHTML='';
+ ['😀','😂','😍','🙏','🔥','🎧','🎵','🎶','👏','❤️','💃','🕺','🙌','👍','🎉','😎','🤝','✨'].forEach(em=>{
+  const b=document.createElement('button');b.type='button';b.textContent=em;b.onclick=()=>{ocEl('ocInput').value+=em;ocEl('ocInput').focus()};tray.append(b)
+ });tray.style.display='flex';
+}
+
+/* Presence and browser notifications */
+async function ocHeartbeat(){
+ if(!ocSession||!ocProfile)return;
+ try{await ocDb('PUT','presence/'+ocSession.uid,{name:ocProfile.name,username:ocProfile.username,lastSeen:{'.sv':'timestamp'}})}catch(e){}
+}
+async function ocEnableNotifications(){
+ if(!('Notification' in window)){ocNote('Notifications are not supported in this browser.');return}
+ try{
+  const p=await Notification.requestPermission();ocNotifyEnabled=p==='granted';
+  if(ocNotifyEnabled){localStorage.setItem('oc_notifications','1');ocNote('Notifications enabled while DJ Flow Pro is open.')}
+  else ocNote('Notification permission was not granted.');
+ }catch(e){ocNote('Could not enable notifications.')}
+}
+async function ocPollNotifications(){
+ if(!ocSession||!ocNotifyEnabled||document.hidden)return;
+ try{
+  const [requests,chats]=await Promise.all([ocDb('GET','friendRequests/'+ocSession.uid),ocDb('GET','userChats/'+ocSession.uid)]);
+  const count=Object.keys(requests||{}).length;
+  if(count>ocPollNotifications.requestCount&&'Notification' in window&&Notification.permission==='granted')new Notification('DJ Flow Pro',{body:'You have a new friend request.'});
+  ocPollNotifications.requestCount=count;
+  for(const [id,c] of Object.entries(chats||{}).slice(0,20)){
+   const data=await ocDb('GET','chats/'+id+'/messages');
+   const latest=Object.values(data||{}).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0))[0];
+   if(latest&&latest.uid!==ocSession.uid){
+    const ts=Number(latest.ts)||0;
+    if(ts>0&&ts>(ocPollNotifications.seen[id]||0)){
+     ocPollNotifications.seen[id]=ts;
+     if('Notification' in window&&Notification.permission==='granted')new Notification(latest.name||'DJ Flow message',{body:String(latest.text||'New message').slice(0,100)});
+    }
+   }
+  }
+ }catch(e){}
+}
+ocPollNotifications.seen={};ocPollNotifications.requestCount=0;
+let ocNotifyTimer=null;
+function ocStartNotificationPolling(){
+ ocNotifyEnabled=localStorage.getItem('oc_notifications')==='1'&&'Notification' in window&&Notification.permission==='granted';
+ if(ocNotifyTimer)clearInterval(ocNotifyTimer);ocNotifyTimer=setInterval(ocPollNotifications,15000);
+}
+
+/* Startup */
+function ocInit(){
+ if(!document.getElementById('page-online'))buildOnlinePage();
+ if(ocSession&&ocCfg){ocToken='';ocEnterApp()}
+ else if(ocCfg){ocAuthTab(ocMode);ocShow('auth')}
+ else{ocShow('setup')}
+ ocStartNotificationPolling();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ocInit,{once:true});
+else ocInit();
