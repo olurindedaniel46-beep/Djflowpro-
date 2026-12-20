@@ -3,7 +3,7 @@ const source = fs.readFileSync('onlinechat.js', 'utf8');
 
 const checks = [
   ['Firebase ID token is used for authenticated database requests', /auth=\'\+encodeURIComponent\(token\)/.test(source)],
-  ['Private profile path is scoped by the signed-in UID', /private\/\'\+ocSession\.uid/.test(source)],
+  ['Private profile path is scoped by the signed-in UID', /upd\['private\/'\+uid\]/.test(source)],
   ['Friend request code exists', /async function ocSendFriendRequest\(/.test(source)],
   ['Friend acceptance code exists', /async function ocAcceptFriend\(/.test(source)],
   ['Friend decline code exists', /async function ocDeclineFriend\(/.test(source)],
