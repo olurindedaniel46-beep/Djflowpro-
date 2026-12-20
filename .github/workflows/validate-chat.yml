@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "onlinechat.js"
+      - "tests/onlinechat-security-smoke.js"
       - ".github/workflows/validate-chat.yml"
   push:
     branches: [chat-social-upgrade]
