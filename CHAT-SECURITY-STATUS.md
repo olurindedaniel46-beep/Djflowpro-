@@ -27,6 +27,14 @@ The Firebase rules inspected during setup deny all reads and writes. Do not solv
 6. Update the browser client to call those operations rather than writing across users directly.
 7. Test with two separate test accounts: unauthorized reads/writes denied, friend request acceptance required before DM, non-member group access denied, and message access limited to participants.
 
+## Secure backend groundwork added (not yet connected)
+
+- `chat-worker/worker.js` is a separate Cloudflare Worker starter. It verifies Firebase sign-in tokens through Firebase Authentication, uses a server-side service-account secret for database access, and currently exposes only authenticated profile GET/POST and limited username lookup.
+- `firebase.database.rules.json` preserves deny-by-default client access.
+- `chat-worker/README.md` contains the deployment checklist and required Cloudflare settings.
+- The Worker does **not** yet implement friend requests, DMs, groups, messages, admin bootstrap, or push notifications. The current `onlinechat.js` has not yet been migrated to call it. Deploying this first stage alone will not unlock the existing chat UI.
+- Never put the service-account JSON in GitHub or send it in ChatGPT. Store it only as a Cloudflare Worker Secret.
+
 ## Known feature limitations
 
 - Selecting contacts through a supported browser Contact Picker is not phone-number matching. Automatic matching requires a verified phone-number workflow and privacy consent.
