@@ -112,7 +112,7 @@ async function ocDb(method,path,body,query){
   const msg=(data&&data.error)||'';
   const err=new Error(
    (res.status===401||/permission/i.test(msg))
-    ?'Permission denied. Check that the rules were published in Firebase (Realtime Database, Rules).'
+    ?'Chat access is still being secured. The database is locked intentionally; do not make Firebase rules public. The secure chat server must be connected first.'
     :'Server error ('+res.status+'). '+msg
   );
   err.status=res.status;
