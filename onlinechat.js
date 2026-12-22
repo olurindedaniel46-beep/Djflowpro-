@@ -537,6 +537,19 @@ function ocRenderList(){
  });
 }
 
+function ocOpenRow(r){
+ if(r.kind==='community'){
+  ocOpenChat({kind:'community',path:'community/messages',title:'DJ Flow Community',sub:'Everyone on DJ Flow Pro'});
+ }else if(r.kind==='group'){
+  ocOpenChat({kind:'group',id:r.id,members:r.members,path:'chats/'+r.id+'/messages',title:r.title,sub:'DJ group'});
+ }else{
+  ocOpenChat({
+   kind:'dm',id:r.id,otherUid:r.otherUid,path:'chats/'+r.id+'/messages',
+   title:r.title+(r.isAdmin?' 👑 Admin':''),sub:r.username?'@'+r.username:''
+  });
+ }
+}
+
 /* Friends and DJ discovery */
 async function ocFindUser(){
  const username=ocEl('ocFind').value.trim().toLowerCase().replace(/^@/,'');
