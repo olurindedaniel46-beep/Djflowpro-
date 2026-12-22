@@ -30,8 +30,8 @@ const checks = [
   ['Chat list rows have an open handler', source.includes('function ocOpenRow(')],
   ['Public community chat stays hidden pending membership enforcement', source.includes('Public community chat is intentionally hidden until server-side membership and moderation checks exist')],
   ['Admin role cannot be self-claimed from the browser', source.includes('Admin claiming is disabled until trusted server-side identity verification is installed') && !source.includes('onclick="ocClaimAdmin()"')],
-  ['Release notes prohibit public Firebase rules', securityDoc.includes('Do not solve this by enabling public access or broad authenticated writes')],
-  ['Release notes require two-account authorization tests', securityDoc.includes('Test with two separate test accounts')],
+  ['Release notes prohibit public Firebase rules', securityDoc.includes('Never solve permission errors by enabling public reads/writes or broad authenticated access')],
+  ['Release notes require two-account authorization tests', securityDoc.includes('two-account end-to-end tests')],
   ['No service-account private key is embedded in browser source', !/BEGIN PRIVATE KEY|private_key\\s*[:=]/i.test(source + appSource)]
 ];;
 
