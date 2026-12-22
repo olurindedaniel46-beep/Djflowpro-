@@ -98,7 +98,7 @@ async function ocGetToken(){
 
 /* ---------- Database (REST) ---------- */
 async function ocApiRequest(route,method='GET',body){
- const base=(ocCfg&&ocCfg.chatApi||'').replace(/\\/+$/,'');
+ const base=(ocCfg&&ocCfg.chatApi||'').replace(/\/+$/,'');
  if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings and enter the deployed Worker URL.');
  const token=await ocGetToken();
  const r=await fetch(base+route,{method,headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
