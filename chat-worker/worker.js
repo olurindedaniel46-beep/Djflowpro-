@@ -3,7 +3,7 @@
  * All privileged database access stays here. Never expose the service account.
  */
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
-const b64url=v=>btoa(String.fromCharCode(...new TextEncoder().encode(v))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+const b64url=v=>btoa(String.fromCharCode(...new TextEncoder().encode(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 const validUser=v=>typeof v==="string"&&/^[a-z0-9_]{3,20}$/.test(v);
 const cleanId=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
 async function auth(req,env){
@@ -16,12 +16,12 @@ async function adminToken(env){
  const sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);if(sa.project_id!==env.FIREBASE_PROJECT_ID||!sa.client_email||!sa.private_key)throw new Error("Firebase service-account configuration does not match.");
  const now=Math.floor(Date.now()/1000),enc=new TextEncoder(),head=b64url(JSON.stringify({alg:"RS256",typ:"JWT"})),body=b64url(JSON.stringify({iss:sa.client_email,sub:sa.client_email,aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600,scope:"https://www.googleapis.com/auth/firebase.database"})),unsigned=head+"."+body;
  const pem=sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,""),key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
- const sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)),jwt=unsigned+"."+btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ const sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)),jwt=unsigned+"."+btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
  const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:jwt})}),d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error("Chat server could not authenticate with Firebase.");return d.access_token;
 }
 async function db(env,t,path,method="GET",value){
  if(path && path.split("/").some(p=>!p||p==="."||p===".."))throw new Error("Invalid database path.");
- const url=env.FIREBASE_DATABASE_URL.replace(/\\/$/,"")+"/"+path+".json",r=await fetch(url,{method,headers:{authorization:"Bearer "+t,...(value===undefined?{}:{"content-type":"application/json"})},...(value===undefined?{}:{body:JSON.stringify(value)})});
+ const url=env.FIREBASE_DATABASE_URL.replace(/\/$/,"")+"/"+path+".json",r=await fetch(url,{method,headers:{authorization:"Bearer "+t,...(value===undefined?{}:{"content-type":"application/json"})},...(value===undefined?{}:{body:JSON.stringify(value)})});
  const d=await r.json().catch(()=>null);if(!r.ok)throw new Error("Database operation failed ("+r.status+").");return d;
 }
 const dmId=(a,b)=>"dm_"+[a,b].sort().join("_");
@@ -92,7 +92,7 @@ export default {async fetch(req,env){
    const b=await req.json(),name=typeof b.name==="string"?b.name.trim():"",username=typeof b.username==="string"?b.username.trim().toLowerCase():"",phone=typeof b.phone==="string"?b.phone.trim().slice(0,30):"";
    if(!name||name.length>40||!validUser(username))return reply({error:"Enter a name (max 40 characters) and a valid username."},400);
    if(await profile(env,token,user.uid))return reply({error:"This account already has a profile."},409);
-   const path="usernames/"+username,claimUrl=env.FIREBASE_DATABASE_URL.replace(/\\/$/,"")+"/"+path+".json",check=await fetch(claimUrl,{headers:{authorization:"Bearer "+token,"X-Firebase-ETag":"true"}}),current=await check.json().catch(()=>null),etag=check.headers.get("etag");
+   const path="usernames/"+username,claimUrl=env.FIREBASE_DATABASE_URL.replace(/\/$/,"")+"/"+path+".json",check=await fetch(claimUrl,{headers:{authorization:"Bearer "+token,"X-Firebase-ETag":"true"}}),current=await check.json().catch(()=>null),etag=check.headers.get("etag");
    if(!check.ok)throw new Error("Could not check username availability.");if(current)return reply({error:"That username is already taken."},409);
    const claim=await fetch(claimUrl,{method:"PUT",headers:{authorization:"Bearer "+token,"if-match":etag||"null_etag","content-type":"application/json"},body:JSON.stringify(user.uid)});
    if(claim.status===412)return reply({error:"That username was just taken. Choose another."},409);if(!claim.ok)throw new Error("Could not reserve that username.");
