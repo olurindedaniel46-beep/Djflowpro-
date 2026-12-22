@@ -97,57 +97,26 @@ async function ocGetToken(){
 }
 
 /* ---------- Database (REST) ---------- */
-async function ocDb(method,path,body,query){
- if(method!=='GET')throw new Error('Direct database writes are disabled; use the secure chat API.');
- const base=(ocCfg.chatApi||'').replace(/\/+$/,'');if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings.');
- const token=await ocGetToken();const r=await fetch(base+'/v1/data?path='+encodeURIComponent(path),{headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Chat server request failed.');return d;
- /* legacy direct Firebase access intentionally removed */
- /*
- const token=await ocGetToken();
- let url=ocCfg.dbUrl+'/'+path+'.json?auth='+encodeURIComponent(token);
- if(query)url+='&'+query;
- const opts={method:method};
- if(body!==undefined){
-  opts.headers={'Content-Type':'application/json'};
-  opts.body=JSON.stringify(body);
- }
- const res=await fetch(url,opts);
- const data=await res.json().catch(()=>null);
- if(!res.ok){
-  const msg=(data&&data.error)||'';
-  const err=new Error(
-   (res.status===401||/permission/i.test(msg))
-    ?'Chat access is still being secured. The database is locked intentionally; do not make Firebase rules public. The secure chat server must be connected first.'
-    :'Server error ('+res.status+'). '+msg
-  );
-  err.status=res.status;
-  throw err;
- }
- return data;
-}
-
-async function ocPublicGet(path){
- const base=(ocCfg.chatApi||'').replace(/\/+$/,'');if(!base)throw new Error('Secure Chat API URL is missing.');const token=await ocGetToken();
- const parts=path.split('/');if(parts[0]==='usernames'){const r=await fetch(base+'/v1/djs?username='+encodeURIComponent(parts[1]),{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'DJ lookup failed.');return d.dj?d.dj.uid:null;}
- if(parts[0]==='profiles'&&parts[1]){const r=await fetch(base+'/v1/data?path='+encodeURIComponent(path),{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Profile lookup failed.');return d;}
- throw new Error('Unsupported public lookup.');
-}
-/*
- const res=await fetch(ocCfg.dbUrl+'/'+path+'.json');
- if(!res.ok)throw new Error('Could not check the username. Check the rules and Server settings.');
- return await res.json();
-}
-
-
 async function ocApiRequest(route,method='GET',body){
- const base=(ocCfg.chatApi||'').replace(/\\/+$/,'');if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings.');
- const token=await ocGetToken(),r=await fetch(base+route,{method,headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const base=(ocCfg&&ocCfg.chatApi||'').replace(/\\/+$/,'');
+ if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings and enter the deployed Worker URL.');
+ const token=await ocGetToken();
+ const r=await fetch(base+route,{method,headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Chat server request failed.');return d;
 }
 async function ocApiAction(action,payload){return ocApiRequest('/v1/action','POST',{action,payload});}
 async function ocApiProfile(){return ocApiRequest('/v1/profile');}
 async function ocApiDirectory(){return (await ocApiRequest('/v1/directory')).djs||[];}
-
+async function ocDb(method,path){
+ if(method!=='GET')throw new Error('Direct Firebase writes are disabled. Use the secure chat server.');
+ return ocApiRequest('/v1/data?path='+encodeURIComponent(path));
+}
+async function ocPublicGet(path){
+ const parts=path.split('/');
+ if(parts[0]==='usernames'&&parts[1]){const d=await ocApiRequest('/v1/djs?username='+encodeURIComponent(parts[1]));return d.dj?d.dj.uid:null;}
+ if(parts[0]==='profiles'&&parts[1])return ocDb('GET',path);
+ throw new Error('Unsupported public lookup.');
+}
 function ocDmId(a,b){
  return 'dm_'+[a,b].sort().join('_');
 }
@@ -336,16 +305,8 @@ function ocAuthTab(mode){
 
 /* ---------- Register, sign in, profile ---------- */
 async function ocCreateProfile(name,username,phone,email){
- const base=(ocCfg.chatApi||'').replace(/\/+$/,'');const token=await ocGetToken();const r=await fetch(base+'/v1/profile',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({name,username,phone:phone||''})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not save profile.');return;
- /*
- const uid=ocSession.uid;
- const upd={};
- upd['usernames/'+username]=uid;
- upd['profiles/'+uid]={name:name,username:username};
- upd['private/'+uid]={email:email,phone:phone||''};
- await ocDb('PATCH','',upd);
+ await ocApiRequest('/v1/profile','POST',{name,username,phone:phone||''});
 }
-
 async function ocSubmitAuth(){
  const email=ocEl('ocEmail').value.trim();
  const pass=ocEl('ocPass').value;
