@@ -82,7 +82,7 @@ export default {async fetch(req,env){
  const cors={"access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type","vary":"Origin"};
  if(okOrigin)cors["access-control-allow-origin"]=origin;
  const reply=(d,s=200)=>{const r=json(d,s),h=new Headers(r.headers);Object.entries(cors).forEach(([k,v])=>h.set(k,v));return new Response(r.body,{status:s,headers:h});};
- if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});\n if(Number(req.headers.get("content-length")||0)>12000)return reply({error:"Request is too large."},413);
  if(origin&&!okOrigin)return reply({error:"Origin not allowed."},403);
  const url=new URL(req.url);if(url.pathname==="/health"&&req.method==="GET")return reply({ok:true,service:"DJ Flow Pro Chat API",stage:"secure-chat-v1"});
  try{
@@ -122,5 +122,5 @@ export default {async fetch(req,env){
   }
   if(url.pathname==="/v1/action"&&req.method==="POST"){const b=await req.json();return reply(await action(env,token,user,b));}
   return reply({error:"Route not found."},404);
- }catch(e){return reply({error:e?.message||"Request failed."},400);}
+ }catch(e){const message=e?.message||"Request failed.";const status=/sign in is required|token is invalid|expired/i.test(message)?401:400;return reply({error:message},status);}
 }};
