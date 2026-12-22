@@ -61,7 +61,8 @@ async function serviceAccessToken(env) {
 }
 
 async function db(env, token, path, method = "GET", value) {
-  const url = env.FIREBASE_DATABASE_URL.replace(/\/$/, "") + "/" + path + ".json";
+  const cleanPath = path ? "/" + path : "";
+  const url = env.FIREBASE_DATABASE_URL.replace(/\/$/, "") + cleanPath + "/.json";
   const response = await fetch(url, {
     method, headers: { authorization: "Bearer " + token,
       ...(value === undefined ? {} : { "content-type": "application/json" }) },
