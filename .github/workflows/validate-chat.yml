@@ -6,6 +6,8 @@ on:
       - "onlinechat.js"
       - "chat-worker/**"
       - "firebase.database.rules.json"
+      - "chat-worker/**"
+      - "firebase.database.rules.json"
       - "CHAT-SECURITY-STATUS.md"
       - "tests/onlinechat-security-smoke.js"
       - ".github/workflows/validate-chat.yml"
@@ -13,6 +15,8 @@ on:
     branches: [chat-social-upgrade]
     paths:
       - "onlinechat.js"
+      - "chat-worker/**"
+      - "firebase.database.rules.json"
       - "CHAT-SECURITY-STATUS.md"
       - "tests/onlinechat-security-smoke.js"
       - ".github/workflows/validate-chat.yml"
