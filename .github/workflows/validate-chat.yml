@@ -1,4 +1,4 @@
-name: Validate DJ Flow Pro chat
+name: Validate DJ Flow Pro chat source
 on:
   pull_request:
     branches: [main]
@@ -23,5 +23,5 @@ jobs:
           node-version: 20
       - name: Check online chat JavaScript syntax
         run: node --check onlinechat.js
-      - name: Run chat security smoke checks
+      - name: Run chat source smoke checks
         run: node tests/onlinechat-security-smoke.js
