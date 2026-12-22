@@ -10,7 +10,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
     "cache-control": "no-store" }
 });
 const b64url = (value) => btoa(String.fromCharCode(...new TextEncoder().encode(value)))
-  .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 
 async function firebaseUser(request, env) {
   const header = request.headers.get("authorization") || "";
@@ -44,13 +44,13 @@ async function serviceAccessToken(env) {
     scope: "https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email"
   }));
   const unsigned = head + "." + body;
-  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const binary = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", binary,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(unsigned));
   const jwt = unsigned + "." + btoa(String.fromCharCode(...new Uint8Array(signature)))
-    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt })
@@ -61,7 +61,7 @@ async function serviceAccessToken(env) {
 }
 
 async function db(env, token, path, method = "GET", value) {
-  const url = env.FIREBASE_DATABASE_URL.replace(/\\/$/, "") + "/" + path + ".json";
+  const url = env.FIREBASE_DATABASE_URL.replace(/\/$/, "") + "/" + path + ".json";
   const response = await fetch(url, {
     method, headers: { authorization: "Bearer " + token,
       ...(value === undefined ? {} : { "content-type": "application/json" }) },
@@ -114,7 +114,7 @@ export default {
           return respond({ error: "Enter a name (max 40 characters) and a valid username." }, 400);
         const existing = await db(env, adminToken, "profiles/" + user.uid);
         if (existing) return respond({ error: "This account already has a profile." }, 409);
-        const claimUrl = env.FIREBASE_DATABASE_URL.replace(/\\/$/, "") +
+        const claimUrl = env.FIREBASE_DATABASE_URL.replace(/\/$/, "") +
           "/usernames/" + username + ".json";
         const check = await fetch(claimUrl, { headers: { authorization: "Bearer " + adminToken,
           "X-Firebase-ETag": "true" } });
