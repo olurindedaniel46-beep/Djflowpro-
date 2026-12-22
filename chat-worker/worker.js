@@ -57,6 +57,7 @@ async function action(env,t,u,body){
   if(!name||name.length>50||ids.length<1||ids.length>30||ids.some(x=>!cleanId(x)||x===me))throw new Error("Enter a group name and 1–30 valid DJ members.");
   const mine=await profile(env,t,me);if(!mine)throw new Error("Complete your DJ profile first.");
   const all=[me,...ids],ps=await Promise.all(all.map(id=>profile(env,t,id)));if(ps.some(x=>!x))throw new Error("One or more DJ profiles could not be found.");
+  const friendChecks=await Promise.all(ids.map(id=>db(env,t,"friends/"+me+"/"+id)));if(friendChecks.some(x=>!x))throw new Error("You can only add DJs who have accepted your friend request.");
   const members=Object.fromEntries(all.map(id=>[id,true])),id="group_"+crypto.randomUUID().replace(/-/g,"");
   const updates={["chats/"+id+"/meta"]:{type:"group",name,members,createdBy:me,ts:{".sv":"timestamp"}}};
   all.forEach((uid,i)=>updates["userChats/"+uid+"/"+id]={type:"group",name,members,ts:{".sv":"timestamp"}});
