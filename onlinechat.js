@@ -98,6 +98,11 @@ async function ocGetToken(){
 
 /* ---------- Database (REST) ---------- */
 async function ocDb(method,path,body,query){
+ if(method!=='GET')throw new Error('Direct database writes are disabled; use the secure chat API.');
+ const base=(ocCfg.chatApi||'').replace(/\/+$/,'');if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings.');
+ const token=await ocGetToken();const r=await fetch(base+'/v1/data?path='+encodeURIComponent(path),{headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Chat server request failed.');return d;
+ /* legacy direct Firebase access intentionally removed */
+ /*
  const token=await ocGetToken();
  let url=ocCfg.dbUrl+'/'+path+'.json?auth='+encodeURIComponent(token);
  if(query)url+='&'+query;
@@ -122,10 +127,26 @@ async function ocDb(method,path,body,query){
 }
 
 async function ocPublicGet(path){
+ const base=(ocCfg.chatApi||'').replace(/\/+$/,'');if(!base)throw new Error('Secure Chat API URL is missing.');const token=await ocGetToken();
+ const parts=path.split('/');if(parts[0]==='usernames'){const r=await fetch(base+'/v1/djs?username='+encodeURIComponent(parts[1]),{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'DJ lookup failed.');return d.dj?d.dj.uid:null;}
+ if(parts[0]==='profiles'&&parts[1]){const r=await fetch(base+'/v1/data?path='+encodeURIComponent(path),{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Profile lookup failed.');return d;}
+ throw new Error('Unsupported public lookup.');
+}
+/*
  const res=await fetch(ocCfg.dbUrl+'/'+path+'.json');
  if(!res.ok)throw new Error('Could not check the username. Check the rules and Server settings.');
  return await res.json();
 }
+
+
+async function ocApiRequest(route,method='GET',body){
+ const base=(ocCfg.chatApi||'').replace(/\\/+$/,'');if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings.');
+ const token=await ocGetToken(),r=await fetch(base+route,{method,headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Chat server request failed.');return d;
+}
+async function ocApiAction(action,payload){return ocApiRequest('/v1/action','POST',{action,payload});}
+async function ocApiProfile(){return ocApiRequest('/v1/profile');}
+async function ocApiDirectory(){return (await ocApiRequest('/v1/directory')).djs||[];}
 
 function ocDmId(a,b){
  return 'dm_'+[a,b].sort().join('_');
@@ -169,6 +190,7 @@ function buildOnlinePage(){
     <p style="font-size:13px;color:#aeb5ca">Paste the two values from your Firebase web app: the apiKey and the databaseURL.</p>
     <input id="ocApiKey" placeholder="apiKey (starts with AIza...)" autocapitalize="none">
     <input id="ocDbUrl" placeholder="databaseURL (https://...)" autocapitalize="none">
+    <input id="ocChatApi" placeholder="Chat API URL (Cloudflare Worker URL)" autocapitalize="none">
     <button onclick="ocSaveSetup()">Save and continue</button>
     <p id="ocSetupMsg" class="ocerr"></p>
     <button id="ocSetupBack" onclick="ocShow('auth')" style="display:none;background:#2f3a5c;color:white">Back</button>
@@ -280,6 +302,7 @@ function ocBackToDJ(){
 function ocOpenSetup(){
  ocEl('ocApiKey').value=ocCfg?ocCfg.apiKey:'';
  ocEl('ocDbUrl').value=ocCfg?ocCfg.dbUrl:'';
+ ocEl('ocChatApi').value=ocCfg?ocCfg.chatApi||'':'';
  ocEl('ocSetupMsg').textContent='';
  ocEl('ocSetupBack').style.display=ocCfg?'block':'none';
  ocShow('setup');
@@ -288,11 +311,12 @@ function ocOpenSetup(){
 function ocSaveSetup(){
  const key=ocEl('ocApiKey').value.trim();
  const url=ocEl('ocDbUrl').value.trim().replace(/\/+$/,'');
- if(!key||!/^https:\/\/.+/.test(url)){
-  ocEl('ocSetupMsg').textContent='Paste both values. The databaseURL must start with https://';
+ const chatApi=ocEl('ocChatApi').value.trim().replace(/\/+$/,'');
+ if(!key||!/^https:\/\/.+/.test(url)||!/^https:\/\/.+/.test(chatApi)){
+  ocEl('ocSetupMsg').textContent='Paste all three values. Both URLs must start with https://';
   return;
  }
- ocCfg={apiKey:key,dbUrl:url};
+ ocCfg={apiKey:key,dbUrl:url,chatApi:chatApi};
  try{localStorage.setItem('djflow_fb',JSON.stringify(ocCfg))}catch(e){}
  ocSession=null;
  ocToken='';
@@ -312,6 +336,8 @@ function ocAuthTab(mode){
 
 /* ---------- Register, sign in, profile ---------- */
 async function ocCreateProfile(name,username,phone,email){
+ const base=(ocCfg.chatApi||'').replace(/\/+$/,'');const token=await ocGetToken();const r=await fetch(base+'/v1/profile',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({name,username,phone:phone||''})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not save profile.');return;
+ /*
  const uid=ocSession.uid;
  const upd={};
  upd['usernames/'+username]=uid;
@@ -420,13 +446,13 @@ function ocSetMe(){
 async function ocEnterApp(){
  ocNote('Loading...');
  try{
-  ocProfile=await ocDb('GET','profiles/'+ocSession.uid);
+  ocProfile=(await ocApiProfile()).profile;
   if(!ocProfile){
    ocShow('profile');
    ocNote('Choose your name and username to finish.');
    return;
   }
-  ocAdmin=await ocDb('GET','admin');
+  ocAdmin=null;
   ocShow('list');
   ocSetMe();
   await ocEnsureAdminDm();
@@ -632,9 +658,9 @@ async function ocOpenFriendChat(p){
 }
 async function ocDiscoverDjs(){
  try{
-  const profiles=await ocPublicGet('profiles');const box=ocEl('ocChatList');box.innerHTML='';
+  const directory=await ocApiDirectory();const profiles=directory;const box=ocEl('ocChatList');box.innerHTML='';
   const h=document.createElement('h3');h.textContent='Discover DJs';box.append(h);
-  const entries=Object.entries(profiles||{}).filter(([uid,p])=>uid!==ocSession.uid&&p&&p.username);
+  const entries=(profiles||[]).map(p=>[p.uid,p]).filter(([uid,p])=>uid!==ocSession.uid&&p&&p.username);
   entries.sort((a,b)=>a[1].username.localeCompare(b[1].username));
   if(!entries.length){const p=document.createElement('p');p.textContent='No other DJs found yet.';box.append(p)}
   entries.forEach(([uid,p])=>{
@@ -703,7 +729,7 @@ async function ocLoadMessages(){
 async function ocSend(){
  if(!ocCurrent)return;const input=ocEl('ocInput');const value=input.value.trim();if(!value)return;
  input.disabled=true;
- try{await ocDb('POST',ocCurrent.path,{uid:ocSession.uid,name:ocProfile.name,text:value.slice(0,1000),ts:{'.sv':'timestamp'}});input.value='';await ocLoadMessages()}
+ try{await ocApiAction('message.send',{chatId:ocCurrent.id,text:value.slice(0,1000)});input.value='';await ocLoadMessages()}
  catch(e){ocNote(ocFail(e))}finally{input.disabled=false;input.focus()}
 }
 function ocToggleEmoji(){
@@ -718,7 +744,7 @@ function ocToggleEmoji(){
 /* Presence and browser notifications */
 async function ocHeartbeat(){
  if(!ocSession||!ocProfile)return;
- try{await ocDb('PUT','presence/'+ocSession.uid,{name:ocProfile.name,username:ocProfile.username,lastSeen:{'.sv':'timestamp'}})}catch(e){}
+ try{await ocApiAction('presence.update',{})}catch(e){}
 }
 async function ocEnableNotifications(){
  if(!('Notification' in window)){ocNote('Notifications are not supported in this browser.');return}
