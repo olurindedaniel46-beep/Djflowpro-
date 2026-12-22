@@ -435,28 +435,7 @@ async function ocClaimAdmin(){
 }
 
 /* ---------- Chat list ---------- */
-async function ocCreateDm(otherUid,otherName,otherUsername){
- const me=ocSession.uid;
- const id=ocDmId(me,otherUid);
- const members={};
- members[me]=true;
- members[otherUid]=true;
- try{
-  await ocDb('PUT','chats/'+id+'/meta',{type:'dm',members:members});
- }catch(e){}
- const upd={};
- upd['userChats/'+me+'/'+id]={
-  type:'dm',uid:otherUid,name:otherName,username:otherUsername,
-  ts:{'.sv':'timestamp'}
- };
- upd['userChats/'+otherUid+'/'+id]={
-  type:'dm',uid:me,name:ocProfile.name,username:ocProfile.username,
-  ts:{'.sv':'timestamp'}
- };
- await ocDb('PATCH','',upd);
- return id;
-}
-
+async function ocCreateDm(){throw new Error('Direct chat creation is only allowed after the server accepts a friend request.');}
 async function ocEnsureAdminDm(){
  if(!ocAdmin||ocAdmin===ocSession.uid)return;
  const id=ocDmId(ocSession.uid,ocAdmin);
@@ -542,16 +521,8 @@ async function ocFindUser(){
  }catch(e){ocNote(ocFail(e))}
 }
 async function ocSendFriendRequest(uid,p){
- try{
-  if(await ocDb('GET','friends/'+ocSession.uid+'/'+uid)){ocNote('You are already friends with @'+p.username+'.');return}
-  if(await ocDb('GET','friendRequests/'+uid+'/'+ocSession.uid)){ocNote('Your request is already pending.');return}
-  if(await ocDb('GET','friendRequests/'+ocSession.uid+'/'+uid)){ocNote('This DJ has already requested you. Accept it in Friends & requests.');return}
-  const req={uid:ocSession.uid,name:ocProfile.name,username:ocProfile.username,ts:{'.sv':'timestamp'}};
-  const u={};u['friendRequests/'+uid+'/'+ocSession.uid]=req;
-  u['sentRequests/'+ocSession.uid+'/'+uid]={uid:uid,name:p.name,username:p.username,ts:{'.sv':'timestamp'}};
-  await ocDb('PATCH','',u);
-  ocNote('Friend request sent. They must accept before private chat opens.');
- }catch(e){ocNote(ocFail(e))}
+ try{await ocApiAction('friend.request',{uid});ocNote('Friend request sent. They must accept before private chat opens.');}
+ catch(e){ocNote(ocFail(e))}
 }
 async function ocShowFriends(){
  try{
@@ -592,23 +563,15 @@ async function ocShowFriends(){
 }
 async function ocAcceptFriend(uid,p){
  try{
-  const mine={uid:uid,name:p.name,username:p.username,ts:{'.sv':'timestamp'}};
-  const other={uid:ocSession.uid,name:ocProfile.name,username:ocProfile.username,ts:{'.sv':'timestamp'}};
-  const u={};u['friends/'+ocSession.uid+'/'+uid]=mine;u['friends/'+uid+'/'+ocSession.uid]=other;
-  u['friendRequests/'+ocSession.uid+'/'+uid]=null;u['friendRequests/'+uid+'/'+ocSession.uid]=null;
-  u['sentRequests/'+ocSession.uid+'/'+uid]=null;u['sentRequests/'+uid+'/'+ocSession.uid]=null;
-  await ocDb('PATCH','',u);
-  const id=await ocCreateDm(uid,p.name,p.username);
+  const result=await ocApiAction('friend.accept',{uid});
   await ocLoadList();
-  ocOpenChat({kind:'dm',id:id,otherUid:uid,path:'chats/'+id+'/messages',title:p.name,sub:'@'+p.username});
+  ocOpenChat({kind:'dm',id:result.id,otherUid:uid,path:'chats/'+result.id+'/messages',title:p.name,sub:'@'+p.username});
   ocNote('Request accepted. You can now chat.');
  }catch(e){ocNote(ocFail(e))}
 }
 async function ocDeclineFriend(uid){
- try{
-  const u={};u['friendRequests/'+ocSession.uid+'/'+uid]=null;u['sentRequests/'+uid+'/'+ocSession.uid]=null;
-  await ocDb('PATCH','',u);await ocShowFriends();ocNote('Request declined.');
- }catch(e){ocNote(ocFail(e))}
+ try{await ocApiAction('friend.decline',{uid});await ocShowFriends();ocNote('Request declined.');}
+ catch(e){ocNote(ocFail(e))}
 }
 async function ocOpenFriendChat(p){
  try{
@@ -648,22 +611,14 @@ async function ocCreateGroupPrompt(){
  const raw=prompt('Enter registered DJ usernames, separated by commas:');if(!raw)return;
  const names=[...new Set(raw.split(',').map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean))];
  try{
-  const members={};members[ocSession.uid]=true;const profiles={};
-  profiles[ocSession.uid]={name:ocProfile.name,username:ocProfile.username};
-  for(const username of names){
-   const uid=await ocPublicGet('usernames/'+username);if(!uid||uid===ocSession.uid)continue;
-   const p=await ocPublicGet('profiles/'+uid);if(p){members[uid]=true;profiles[uid]=p}
-  }
-  if(Object.keys(members).length<2){ocNote('Add at least one registered DJ.');return}
-  const id='group_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
-  const meta={type:'group',name:name.trim().slice(0,50),members:members,createdBy:ocSession.uid,ts:{'.sv':'timestamp'}};
-  const u={};u['chats/'+id+'/meta']=meta;
-  Object.keys(profiles).forEach(uid=>{u['userChats/'+uid+'/'+id]={type:'group',name:meta.name,members:members,ts:{'.sv':'timestamp'}}});
-  await ocDb('PATCH','',u);await ocLoadList();
-  ocOpenChat({kind:'group',id:id,members:members,path:'chats/'+id+'/messages',title:meta.name,sub:'DJ group'});
+  const ids=[];
+  for(const username of names){const found=await ocApiRequest('/v1/djs?username='+encodeURIComponent(username));if(found.dj&&found.dj.uid!==ocSession.uid)ids.push(found.dj.uid);}
+  if(!ids.length){ocNote('Add at least one registered DJ.');return}
+  const result=await ocApiAction('group.create',{name:name.trim().slice(0,50),members:ids});
+  await ocLoadList();
+  ocOpenChat({kind:'group',id:result.id,members:result.members,path:'chats/'+result.id+'/messages',title:result.name,sub:'DJ group'});
  }catch(e){ocNote(ocFail(e))}
 }
-
 /* Message handling */
 function chatTime(v){const n=Number(v||0);return n?new Date(n).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}
 function ocOpenChat(c){
