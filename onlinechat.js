@@ -215,8 +215,7 @@ function buildOnlinePage(){
     </div>
    </div>
    <div id="ocAdminBanner" class="chatnote" style="display:none">
-    No admin yet. If you are DJ DO, tap the button below. Do this before sharing the app with anyone.
-    <br><button onclick="ocClaimAdmin()" style="margin-top:8px">👑 Claim admin (DJ DO)</button>
+    Admin setup is temporarily locked until trusted server-side verification is installed. This prevents anyone from claiming the DJ DO admin role.
    </div>
    <p style="margin:12px 0 0;font-size:13px;color:#aeb5ca">Find a DJ by username and send a friend request:</p>
    <div class="chatrow">
@@ -445,15 +444,7 @@ async function ocEnterApp(){
 }
 
 async function ocClaimAdmin(){
- try{
-  await ocDb('PUT','admin',ocSession.uid);
-  ocAdmin=ocSession.uid;
-  ocSetMe();
-  ocRenderList();
-  ocNote('You are now the admin 👑 (DJ DO).');
- }catch(e){
-  ocNote(ocFail(e));
- }
+ ocNote('Admin claiming is disabled until trusted server-side identity verification is installed.');
 }
 
 /* ---------- Chat list ---------- */
@@ -504,7 +495,7 @@ function ocRenderList(){
  if(!box)return;
  box.innerHTML='';
  const rows=[];
- rows.push({kind:'community',title:'DJ Flow Community',sub:'Everyone on DJ Flow Pro (group)',ts:0,pin:1});
+ // Public community chat is intentionally hidden until server-side membership and moderation checks exist.
  ocChats.forEach(c=>{
   if(c.type==='group'){
    rows.push({kind:'group',id:c.id,members:c.members,title:c.name||'DJ group',sub:'Group chat',ts:c.ts||0,pin:2});
