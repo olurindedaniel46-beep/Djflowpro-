@@ -325,8 +325,6 @@ async function ocSubmitAuth(){
     return;
    }
    if(pass.length<6){ocNote('Password must be at least 6 characters.');return}
-   const taken=await ocPublicGet('usernames/'+username);
-   if(taken){ocNote('The username @'+username+' is taken. Try another.');return}
    const data=await ocAuthCall('signUp',{email:email,password:pass,returnSecureToken:true});
    ocSetSession(data);
    ocProfile=null;
