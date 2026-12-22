@@ -10,6 +10,7 @@ on:
     branches: [chat-social-upgrade]
     paths:
       - "onlinechat.js"
+      - "tests/onlinechat-security-smoke.js"
       - ".github/workflows/validate-chat.yml"
 
 jobs:
