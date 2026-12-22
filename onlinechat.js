@@ -156,7 +156,7 @@ function buildOnlinePage(){
   <div id="ocSetupView" style="display:none">
    <div class="chatbox">
     <h3 style="margin-top:0">Connect to the chat server</h3>
-    <p style="font-size:13px;color:#aeb5ca">Paste the two values from your Firebase web app: the apiKey and the databaseURL.</p>
+    <p style="font-size:13px;color:#aeb5ca">Enter your Firebase web app apiKey, Realtime Database URL, and the separate Cloudflare Chat Worker URL.</p>
     <input id="ocApiKey" placeholder="apiKey (starts with AIza...)" autocapitalize="none">
     <input id="ocDbUrl" placeholder="databaseURL (https://...)" autocapitalize="none">
     <input id="ocChatApi" placeholder="Chat API URL (Cloudflare Worker URL)" autocapitalize="none">
@@ -258,7 +258,7 @@ function openOnlineChat(){
  showPage('online');
  const nb=document.querySelector('#nav button[data-page="dj"]');
  if(nb)nb.classList.add('active');
- if(!ocCfg){ocOpenSetup();return}
+ if(!ocCfg||!ocCfg.chatApi){ocOpenSetup();return}
  if(!ocSession){ocAuthTab(ocMode);ocShow('auth');return}
  if(ocView==='list'||ocView==='chat')return;
  ocEnterApp();
@@ -700,8 +700,8 @@ function ocStartNotificationPolling(){
 /* Startup */
 function ocInit(){
  if(!document.getElementById('page-online'))buildOnlinePage();
- if(ocSession&&ocCfg){ocToken='';ocEnterApp()}
- else if(ocCfg){ocAuthTab(ocMode);ocShow('auth')}
+ if(ocSession&&ocCfg&&ocCfg.chatApi){ocToken='';ocEnterApp()}
+ else if(ocCfg&&ocCfg.chatApi){ocAuthTab(ocMode);ocShow('auth')}
  else{ocShow('setup')}
  ocStartNotificationPolling();
 }
