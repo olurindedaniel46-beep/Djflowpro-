@@ -2,45 +2,40 @@
 
 ## Current state
 
-- The chat upgrade is isolated on `chat-social-upgrade`; production `main` is unchanged.
-- `onlinechat.js` contains DJ discovery, friend-request UI, friends list, direct-chat flow, group-chat flow, presence polling, and browser-notification polling.
-- GitHub Actions checks JavaScript syntax and source-level smoke assertions. A green run is not a security review or a live Firebase integration test.
+- All work remains isolated on `chat-social-upgrade`; production `main` and the backup branch have not been changed.
+- `onlinechat.js` now routes profile creation, friend requests, acceptance/decline, group creation, message sending, presence updates, and chat reads through the separate Cloudflare Chat API. Direct browser Firebase writes have been disabled.
+- `chat-worker/worker.js` now contains authenticated profile, DJ directory, allowlisted data reads, friend, group, message, and presence operations.
+- `firebase.database.rules.json` remains deny-all for direct browser reads/writes.
+- GitHub Actions performs syntax checks and source-level assertions. A green run is not a security audit or live Firebase integration test.
 
-## Do not deploy this chat upgrade yet
+## Backend controls implemented in source
 
-The current browser client performs multi-user writes through Firebase Realtime Database REST:
+1. Every non-health API request requires a Firebase ID token verified through Firebase Authentication.
+2. Privileged Realtime Database access uses a service-account JSON secret stored only in the Worker environment.
+3. Data reads use explicit path allowlists; the Worker does not accept arbitrary database paths from clients.
+4. Friend requests and acceptance are performed server-side. The server creates the DM only when the recipient accepts.
+5. DM reads and sends check participant membership and confirmed friendship.
+6. Group creation validates member IDs and requires accepted friendships with all invited DJs.
+7. Message bodies are limited to 1,000 characters; user-facing profile names/usernames are validated.
+8. The browser no longer performs direct Firebase database writes. The Chat Worker URL is entered in Online DJ Chat → Server settings.
 
-- Sending a request writes under both `friendRequests/{recipientUid}` and `sentRequests/{senderUid}`.
-- Accepting a request writes both users' `friends` records and removes request records for both users.
-- Creating a direct chat writes chat metadata and `userChats` entries for both participants.
-- Creating a group writes group metadata and `userChats` entries for every member.
+## Not yet verified — do not release to production
 
-The Firebase rules inspected during setup deny all reads and writes. Do not solve this by enabling public access or broad authenticated writes. That would expose private chat data and permit account impersonation or unauthorized writes.
+- The new Worker has **not** been deployed to Cloudflare or tested against the live Firebase project.
+- The app has **not** completed two-account end-to-end tests.
+- The Firebase service-account secret has not been configured in Cloudflare.
+- Username claim concurrency, race conditions, abuse/rate limiting, account deletion, and full privacy review still need testing.
+- Do not merge PR #1 or change production `main` until deployment and two-account authorization tests pass.
 
-## Required secure implementation
+## Deployment notes
 
-1. Add a trusted server endpoint (Cloudflare Worker or equivalent) that verifies the Firebase ID token on every request.
-2. Keep privileged Firebase service-account credentials only in server-side secrets. Never put them in `index.html`, `onlinechat.js`, GitHub, or a message to the assistant.
-3. Expose narrowly scoped operations only: send request, accept/decline request, create direct chat after confirmed friendship, create group with validated members, and send/read messages only for verified participants.
-4. Validate all user IDs, membership, payload sizes, message lengths, and operation ownership server-side. Do not expose a generic arbitrary-path Firebase proxy.
-5. Keep Firebase client rules restrictive. Public profile/username lookup must expose only public display fields; `private/{uid}` must remain readable only by its owner or trusted backend.
-6. Update the browser client to call those operations rather than writing across users directly.
-7. Test with two separate test accounts: unauthorized reads/writes denied, friend request acceptance required before DM, non-member group access denied, and message access limited to participants.
+Follow `chat-worker/README.md`. Create a new Worker named `djflowpro-chat-api`; do not replace the existing Flow AI Worker. Configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_DATABASE_URL`, `ALLOWED_ORIGIN`, and the `FIREBASE_SERVICE_ACCOUNT_JSON` secret. Never place the service-account JSON in GitHub, browser code, or ChatGPT.
 
-## Secure backend groundwork added (not yet connected)
-
-- `chat-worker/worker.js` is a separate Cloudflare Worker starter. It verifies Firebase sign-in tokens through Firebase Authentication, uses a server-side service-account secret for database access, and currently exposes only authenticated profile GET/POST and limited username lookup.
-- `firebase.database.rules.json` preserves deny-by-default client access.
-- `chat-worker/README.md` contains the deployment checklist and required Cloudflare settings.
-- The Worker does **not** yet implement friend requests, DMs, groups, messages, admin bootstrap, or push notifications. The current `onlinechat.js` has not yet been migrated to call it. Deploying this first stage alone will not unlock the existing chat UI.
-- Never put the service-account JSON in GitHub or send it in ChatGPT. Store it only as a Cloudflare Worker Secret.
+Keep Firebase Realtime Database rules deny-all for direct browser access. Never solve permission errors by enabling public reads/writes or broad authenticated access.
 
 ## Known feature limitations
 
 - Selecting contacts through a supported browser Contact Picker is not phone-number matching. Automatic matching requires a verified phone-number workflow and privacy consent.
-- Notifications currently use browser polling. They are not guaranteed after the app/browser is fully closed. Reliable background push requires push subscription storage, a service worker push handler, and a trusted sender endpoint.
+- Notifications currently use browser polling. They are not guaranteed after the app/browser is fully closed. Reliable background push needs a push subscription store, service worker handler, and trusted sender.
 - Presence is best-effort while the app is active.
-
-## Release gate
-
-Do not merge PR #1 or deploy this branch until the trusted backend, restrictive database rules, and two-account authorization tests are implemented and verified. Keep the backup branch intact.
+- Admin bootstrap and public community chat remain disabled pending trusted identity and moderation controls.
