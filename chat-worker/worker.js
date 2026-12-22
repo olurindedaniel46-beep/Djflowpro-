@@ -20,7 +20,7 @@ async function adminToken(env){
  const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:jwt})}),d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error("Chat server could not authenticate with Firebase.");return d.access_token;
 }
 async function db(env,t,path,method="GET",value){
- if(path.split("/").some(p=>!p||p==="."||p===".."))throw new Error("Invalid database path.");
+ if(path && path.split("/").some(p=>!p||p==="."||p===".."))throw new Error("Invalid database path.");
  const url=env.FIREBASE_DATABASE_URL.replace(/\\/$/,"")+"/"+path+".json",r=await fetch(url,{method,headers:{authorization:"Bearer "+t,...(value===undefined?{}:{"content-type":"application/json"})},...(value===undefined?{}:{body:JSON.stringify(value)})});
  const d=await r.json().catch(()=>null);if(!r.ok)throw new Error("Database operation failed ("+r.status+").");return d;
 }
