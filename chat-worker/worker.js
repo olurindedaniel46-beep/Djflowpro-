@@ -82,7 +82,8 @@ export default {async fetch(req,env){
  const cors={"access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type","vary":"Origin"};
  if(okOrigin)cors["access-control-allow-origin"]=origin;
  const reply=(d,s=200)=>{const r=json(d,s),h=new Headers(r.headers);Object.entries(cors).forEach(([k,v])=>h.set(k,v));return new Response(r.body,{status:s,headers:h});};
- if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});\n if(Number(req.headers.get("content-length")||0)>12000)return reply({error:"Request is too large."},413);
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ if(Number(req.headers.get("content-length")||0)>12000)return reply({error:"Request is too large."},413);
  if(origin&&!okOrigin)return reply({error:"Origin not allowed."},403);
  const url=new URL(req.url);if(url.pathname==="/health"&&req.method==="GET")return reply({ok:true,service:"DJ Flow Pro Chat API",stage:"secure-chat-v1"});
  try{
