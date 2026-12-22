@@ -13,7 +13,8 @@ const checks = [
   ['Notification limitation is disclosed to users', source.includes('Notifications work while the app/browser can run.')],
   ['Chat list rows have an open handler', /function ocOpenRow\(/.test(source)],
   ['Public community chat stays hidden pending membership enforcement', /Public community chat is intentionally hidden until server-side membership and moderation checks exist/.test(source)],
-  ['Admin role cannot be self-claimed from the browser', /Admin claiming is disabled until trusted server-side identity verification is installed/.test(source) && !/onclick="ocClaimAdmin\(\)"/.test(source)]
+  ['Admin role cannot be self-claimed from the browser', /Admin claiming is disabled until trusted server-side identity verification is installed/.test(source) && !/onclick="ocClaimAdmin\(\)"/.test(source)],
+  ['Permission errors do not tell users to make Firebase rules public', /The database is locked intentionally; do not make Firebase rules public/.test(source)]
 ];
 
 let failed = false;
