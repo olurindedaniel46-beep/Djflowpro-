@@ -21,15 +21,16 @@
 
 ## Not yet verified — do not release to production
 
-- The new Worker has **not** been deployed to Cloudflare or tested against the live Firebase project.
+- The new `djflowpro-chat-api` Worker has been deployed to Cloudflare. The user confirmed that `/health` returns the expected `secure-chat-v1` response.
+- The user reports adding the Firebase variables and `FIREBASE_SERVICE_ACCOUNT_JSON` secret. Their values and permissions have not been independently inspected.
+- The Worker has **not** yet been verified against the live Firebase project with authenticated API requests.
 - The app has **not** completed two-account end-to-end tests.
-- The Firebase service-account secret has not been configured in Cloudflare.
 - Username claim concurrency, race conditions, abuse/rate limiting, account deletion, and full privacy review still need testing.
 - Do not merge PR #1 or change production `main` until deployment and two-account authorization tests pass.
 
 ## Deployment notes
 
-Follow `chat-worker/README.md`. Create a new Worker named `djflowpro-chat-api`; do not replace the existing Flow AI Worker. Configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_DATABASE_URL`, `ALLOWED_ORIGIN`, and the `FIREBASE_SERVICE_ACCOUNT_JSON` secret. Never place the service-account JSON in GitHub, browser code, or ChatGPT.
+Follow `chat-worker/README.md`. The user has created and deployed a new Worker named `djflowpro-chat-api`; the existing Flow AI Worker was left untouched. The user reports configuring `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_DATABASE_URL`, `ALLOWED_ORIGIN`, and the `FIREBASE_SERVICE_ACCOUNT_JSON` secret. Never place the service-account JSON in GitHub, browser code, or ChatGPT.
 
 Keep Firebase Realtime Database rules deny-all for direct browser access. Never solve permission errors by enabling public reads/writes or broad authenticated access.
 
