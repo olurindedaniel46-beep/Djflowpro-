@@ -21,7 +21,7 @@ let ocPresenceTimer=null;
 try{ocCfg=JSON.parse(localStorage.getItem('djflow_fb')||'null')}catch(e){}
 // Public Firebase web-app settings and the dedicated Chat Worker are prefilled for DJ Flow Pro.
 // These are client configuration values, not service-account credentials.
-ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjJzS1N_pRM',dbUrl:'https://djflowpro-8472f-default-rtdb.firebaseio.com',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev',...(ocCfg||{})};
+ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',dbUrl:'https://djflowpro-8472f-default-rtdb.firebaseio.com',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev',...(ocCfg||{})};
 try{ocSession=JSON.parse(localStorage.getItem('djflow_session')||'null')}catch(e){}
 
 function ocEl(id){return document.getElementById(id)}
