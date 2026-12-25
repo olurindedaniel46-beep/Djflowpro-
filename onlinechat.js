@@ -18,10 +18,8 @@ let ocChats=[];
 let ocNotifyEnabled=false;
 let ocPresenceTimer=null;
 
-try{ocCfg=JSON.parse(localStorage.getItem('djflow_fb')||'null')}catch(e){}
-// Public Firebase web-app settings and the dedicated Chat Worker are prefilled for DJ Flow Pro.
-// These are client configuration values, not service-account credentials.
-ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',dbUrl:'https://djflowpro-8472f-default-rtdb.firebaseio.com',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev',...(ocCfg||{})};
+// Fixed client connection details. Privileged credentials remain in Cloudflare Worker secrets.
+const ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'};
 try{ocSession=JSON.parse(localStorage.getItem('djflow_session')||'null')}catch(e){}
 
 function ocEl(id){return document.getElementById(id)}
@@ -37,7 +35,7 @@ function ocShow(view){
 
 function ocFail(e){
  if(!navigator.onLine)return 'You are offline. Online chat needs internet.';
- if(e&&e.name==='TypeError')return 'Could not reach the server. Check your internet and the databaseURL in Server settings.';
+ if(e&&e.name==='TypeError')return 'Could not reach the server. Check your internet connection.';
  return (e&&e.message)||'Something went wrong.';
 }
 
@@ -49,7 +47,7 @@ function ocAuthErr(data){
  if(/EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(m))return 'Wrong email or password.';
  if(/TOO_MANY_ATTEMPTS/.test(m))return 'Too many tries. Wait a few minutes and try again.';
  if(/OPERATION_NOT_ALLOWED/.test(m))return 'Email/Password sign-in is not turned on in Firebase (Authentication, Sign-in method).';
- if(/API key not valid|API_KEY_INVALID/i.test(m))return 'The apiKey is not valid. Check Server settings.';
+ if(/API key not valid|API_KEY_INVALID/i.test(m))return 'The sign-in service configuration is invalid. Contact DJ Flow Pro support.';
  return m?('Sign-in problem: '+m):'Something went wrong. Check your internet.';
 }
 
@@ -102,7 +100,7 @@ async function ocGetToken(){
 /* ---------- Database (REST) ---------- */
 async function ocApiRequest(route,method='GET',body){
  const base=(ocCfg&&ocCfg.chatApi||'').replace(/\/+$/,'');
- if(!base)throw new Error('Secure Chat API URL is missing. Open Server settings and enter the deployed Worker URL.');
+ if(!base)throw new Error('The secure chat service is not configured. Contact DJ Flow Pro support.');
  const token=await ocGetToken();
  const r=await fetch(base+route,{method,headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Chat server request failed.');return d;
@@ -156,27 +154,14 @@ function buildOnlinePage(){
   </div>
   <p id="ocNote" class="ocerr"></p>
 
-  <div id="ocSetupView" style="display:none">
-   <div class="chatbox">
-    <h3 style="margin-top:0">Connect to the chat server</h3>
-    <p style="font-size:13px;color:#aeb5ca">Enter your Firebase web app apiKey, Realtime Database URL, and the separate Cloudflare Chat Worker URL.</p>
-    <input id="ocApiKey" placeholder="apiKey (starts with AIza...)" autocapitalize="none">
-    <input id="ocDbUrl" placeholder="databaseURL (https://...)" autocapitalize="none">
-    <input id="ocChatApi" placeholder="Chat API URL (Cloudflare Worker URL)" autocapitalize="none">
-    <button onclick="ocSaveSetup()">Save and continue</button>
-    <p id="ocSetupMsg" class="ocerr"></p>
-    <button id="ocSetupBack" onclick="ocShow('auth')" style="display:none;background:#2f3a5c;color:white">Back</button>
-   </div>
-  </div>
-
   <div id="ocAuthView" style="display:none">
    <div class="chatbox">
     <div class="octabs">     <button id="ocTabLogin" class="active" onclick="ocAuthTab('login')">Sign in</button>
      <button id="ocTabReg" onclick="ocAuthTab('register')">Register</button>
     </div>
     <div id="ocRegFields" style="display:none">
-     <input id="ocName" placeholder="Your name (shown in chats)" maxlength="40">
-     <input id="ocUser" placeholder="Username (letters, numbers, _ )" maxlength="20" autocapitalize="none">
+     <input id="ocName" placeholder="First and last name" maxlength="40">
+     <input id="ocUser" placeholder="Username (letters, numbers, _ )" maxlength="30" autocapitalize="none">
      <input id="ocPhone" type="tel" placeholder="Phone number (optional, not verified)">
     </div>
     <input id="ocEmail" type="email" placeholder="Email" autocapitalize="none">
@@ -184,7 +169,6 @@ function buildOnlinePage(){
     <button id="ocGo" onclick="ocSubmitAuth()">Sign in</button>
     <div class="actions" style="margin-top:8px">
      <button id="ocForgot" onclick="ocForgot()" style="background:#2f3a5c;color:white">Forgot password</button>
-     <button onclick="ocOpenSetup()" style="background:#2f3a5c;color:white">⚙️ Server settings</button>
     </div>
     <div class="chatnote">Your email is only used to sign in. It is never shown to other DJs. Your phone number is saved as "not verified" and is also never shown.</div>
    </div>
@@ -193,8 +177,8 @@ function buildOnlinePage(){
   <div id="ocProfileView" style="display:none">
    <div class="chatbox">
     <h3 style="margin-top:0">Finish your profile</h3>
-    <input id="ocPName" placeholder="Your name (shown in chats)" maxlength="40">
-    <input id="ocPUser" placeholder="Username (letters, numbers, _ )" maxlength="20" autocapitalize="none">
+    <input id="ocPName" placeholder="First and last name" maxlength="40">
+    <input id="ocPUser" placeholder="Username (letters, numbers, _ )" maxlength="30" autocapitalize="none">
     <input id="ocPPhone" type="tel" placeholder="Phone number (optional, not verified)">
     <button onclick="ocSaveProfile()">Save profile</button>
    </div>
@@ -261,7 +245,7 @@ function openOnlineChat(){
  showPage('online');
  const nb=document.querySelector('#nav button[data-page="dj"]');
  if(nb)nb.classList.add('active');
- if(!ocCfg||!ocCfg.chatApi){ocOpenSetup();return}
+ if(!ocCfg||!ocCfg.chatApi){ocNote('Secure chat is temporarily unavailable.');ocShow('auth');return}
  if(!ocSession){ocAuthTab(ocMode);ocShow('auth');return}
  if(ocView==='list'||ocView==='chat')return;
  ocEnterApp();
@@ -269,32 +253,6 @@ function openOnlineChat(){
 
 function ocBackToDJ(){
  showPage('dj');
-}
-
-function ocOpenSetup(){
- ocEl('ocApiKey').value=ocCfg?ocCfg.apiKey:'';
- ocEl('ocDbUrl').value=ocCfg?ocCfg.dbUrl:'';
- ocEl('ocChatApi').value=ocCfg?ocCfg.chatApi||'':'';
- ocEl('ocSetupMsg').textContent='';
- ocEl('ocSetupBack').style.display=ocCfg?'block':'none';
- ocShow('setup');
-}
-
-function ocSaveSetup(){
- const key=ocEl('ocApiKey').value.trim();
- const url=ocEl('ocDbUrl').value.trim().replace(/\/+$/,'');
- const chatApi=ocEl('ocChatApi').value.trim().replace(/\/+$/,'');
- if(!key||!/^https:\/\/.+/.test(url)||!/^https:\/\/.+/.test(chatApi)){
-  ocEl('ocSetupMsg').textContent='Paste all three values. Both URLs must start with https://';
-  return;
- }
- ocCfg={apiKey:key,dbUrl:url,chatApi:chatApi};
- try{localStorage.setItem('djflow_fb',JSON.stringify(ocCfg))}catch(e){}
- ocSession=null;
- ocToken='';
- try{localStorage.removeItem('djflow_session')}catch(e){}
- ocAuthTab('login');
- ocShow('auth');
 }
 
 function ocAuthTab(mode){
@@ -320,11 +278,11 @@ async function ocSubmitAuth(){
  try{
   if(ocMode==='register'){
    const name=ocEl('ocName').value.trim();
-   const username=ocEl('ocUser').value.trim().toLowerCase().replace(/^@/,'');
+   const username=(ocEl('ocUser').value.trim()||name.trim().toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
    const phone=ocEl('ocPhone').value.trim();
    if(!name){ocNote('Type your name.');return}
-   if(!/^[a-z0-9_]{3,20}$/.test(username)){
-    ocNote('Username: 3 to 20 letters, numbers or underscores.');
+   if(!/^[a-z0-9_]{3,30}$/.test(username)){
+    ocNote('Use 3–30 letters, numbers, dots or underscores for your username.');
     return;
    }
    if(pass.length<6){ocNote('Password must be at least 6 characters.');return}
@@ -358,8 +316,8 @@ async function ocSaveProfile(){
  const username=ocEl('ocPUser').value.trim().toLowerCase().replace(/^@/,'');
  const phone=ocEl('ocPPhone').value.trim();
  if(!name){ocNote('Type your name.');return}
- if(!/^[a-z0-9_]{3,20}$/.test(username)){
-  ocNote('Username: 3 to 20 letters, numbers or underscores.');
+ if(!/^[a-z0-9_]{3,30}$/.test(username)){
+  ocNote('Use 3–30 letters, numbers, dots or underscores for your username.');
   return;
  }
  try{
@@ -511,7 +469,7 @@ function ocOpenRow(r){
 /* Friends and DJ discovery */
 async function ocFindUser(){
  const username=ocEl('ocFind').value.trim().toLowerCase().replace(/^@/,'');
- if(!/^[a-z0-9_]{3,20}$/.test(username)){ocNote('Enter a valid username.');return}
+ if(!/^[a-z0-9_]{3,30}$/.test(username)){ocNote('Enter a valid username.');return}
  try{
   const uid=await ocPublicGet('usernames/'+username);
   if(!uid){ocNote('No DJ found with @'+username+'.');return}
@@ -703,7 +661,7 @@ function ocInit(){
  if(!document.getElementById('page-online'))buildOnlinePage();
  if(ocSession&&ocCfg&&ocCfg.chatApi){ocToken='';ocEnterApp()}
  else if(ocCfg&&ocCfg.chatApi){ocAuthTab(ocMode);ocShow('auth')}
- else{ocShow('setup')}
+ else{ocAuthTab(ocMode);ocShow('auth')}
  ocStartNotificationPolling();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ocInit,{once:true});
