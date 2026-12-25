@@ -160,7 +160,7 @@ function buildOnlinePage(){
      <button id="ocTabReg" onclick="ocAuthTab('register')">Register</button>
     </div>
     <div id="ocRegFields" style="display:none">
-     <input id="ocName" placeholder="First and last name" maxlength="40">
+     <input id="ocName" placeholder="First and last name" maxlength="40" oninput="ocSuggestUsername(&quot;ocName&quot;,&quot;ocUser&quot;)">
      <input id="ocUser" placeholder="Username (letters, numbers, _ )" maxlength="30" autocapitalize="none">
      <input id="ocPhone" type="tel" placeholder="Phone number (optional, not verified)">
     </div>
@@ -177,7 +177,7 @@ function buildOnlinePage(){
   <div id="ocProfileView" style="display:none">
    <div class="chatbox">
     <h3 style="margin-top:0">Finish your profile</h3>
-    <input id="ocPName" placeholder="First and last name" maxlength="40">
+    <input id="ocPName" placeholder="First and last name" maxlength="40" oninput="ocSuggestUsername(&quot;ocPName&quot;,&quot;ocPUser&quot;)">
     <input id="ocPUser" placeholder="Username (letters, numbers, _ )" maxlength="30" autocapitalize="none">
     <input id="ocPPhone" type="tel" placeholder="Phone number (optional, not verified)">
     <button onclick="ocSaveProfile()">Save profile</button>
@@ -253,6 +253,12 @@ function openOnlineChat(){
 
 function ocBackToDJ(){
  showPage('dj');
+}
+
+function ocSuggestUsername(nameId,userId){
+ const name=ocEl(nameId).value.trim().toLowerCase();
+ const parts=name.split(' ').filter(Boolean);
+ ocEl(userId).value=parts.join('.').replace(/[^a-z0-9.]/g,'').slice(0,30);
 }
 
 function ocAuthTab(mode){
