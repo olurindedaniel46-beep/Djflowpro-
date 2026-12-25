@@ -1,5 +1,5 @@
 /* DJ Flow Pro service worker */
-const CACHE_NAME = "djflow-pro-pwa-v3";
+const CACHE_NAME = "djflow-pro-pwa-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
