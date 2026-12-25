@@ -17,6 +17,7 @@ const checks = [
   ['Message sending uses a server action', source.includes("ocApiAction('message.send'")],
   ['Presence writes use a server action', source.includes("ocApiAction('presence.update'")],
   ['Chat API URL can be configured in Server settings', source.includes('id="ocChatApi"')],
+  ['Fresh installs receive the project chat connection settings automatically', source.includes("chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'") && source.includes("dbUrl:'https://djflowpro-8472f-default-rtdb.firebaseio.com'")],
   ['Worker verifies Firebase ID tokens', worker.includes('accounts:lookup')],
   ['Worker keeps the service-account credential server-side', worker.includes('FIREBASE_SERVICE_ACCOUNT_JSON') && !source.includes('BEGIN PRIVATE KEY')],
   ['Worker checks membership before message reads', worker.includes('await member(env,token,parts[1],user.uid)')],
