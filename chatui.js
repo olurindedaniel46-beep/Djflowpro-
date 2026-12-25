@@ -9,7 +9,7 @@ function buildChatUI(){
  ocChatUIBuilt=true;
 
  const style=document.createElement('style');
- style.textContent=\`
+ style.textContent=`
   .wa-top{display:flex;align-items:center;justify-content:space-between}
   .wa-title{font-size:28px;margin:8px 0}
   .wa-icon{background:none;color:white;font-size:24px;padding:6px 12px}
@@ -27,10 +27,10 @@ function buildChatUI(){
   .wa-flowfab{position:fixed;right:20px;bottom:158px;z-index:120;width:50px;height:50px;border-radius:50%;padding:0;background:#1b2338;border:2px solid #b66dff;color:white;font-size:22px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   .wa-sheet{position:fixed;left:12px;right:12px;bottom:92px;z-index:150;background:#202438;border:1px solid #42e8c5;border-radius:16px;padding:14px}
   #ocFlowView{padding:8px 0}
- \`;
+ `;
  document.head.append(style);
 
- ocEl('ocListView').innerHTML=\`
+ ocEl('ocListView').innerHTML=`
   <div class="wa-top"><h2 class="wa-title">DJ Chat</h2><button class="wa-icon" onclick="ocToggleMenu()">⋮</button></div>
   <div id="ocMenu" class="wa-menu" style="display:none">
    <div class="convohead" style="margin-bottom:8px"><div class="avatar" id="ocMeAvatar"></div><div class="chatinfo"><strong id="ocMeName"></strong><small id="ocMeUser"></small></div></div>
@@ -52,16 +52,16 @@ function buildChatUI(){
   </div>
   <button class="wa-flowfab" aria-label="Open Flow AI" onclick="openFlowChat('list')">✨</button>
   <button class="wa-fab" aria-label="New chat" onclick="ocToggleSheet()">＋</button>
- \`;
+ `;
 
  const flowView=document.createElement('div');
  flowView.id='ocFlowView';
  flowView.style.display='none';
- flowView.innerHTML=\`
+ flowView.innerHTML=`
   <div class="convohead"><button onclick="ocFlowBack()">←</button><div class="avatar flowav">✨</div>
    <div class="chatinfo"><strong>Flow AI <span class="vbadge">✔</span></strong><small id="ocFlowSub"></small></div>
   </div><div id="ocFlowHost"></div>
- \`;
+ `;
  ocEl('ocChatView').after(flowView);
 
  const cb=document.querySelector('#page-dj .chatbox');
@@ -71,11 +71,11 @@ function buildChatUI(){
  if(heads[0])heads[0].textContent='🎧 DJ Hub';
  if(heads[1])heads[1].textContent='Chat and AI';
  const soon=document.querySelector('#page-dj .soon');
- if(soon)soon.innerHTML=\`
+ if(soon)soon.innerHTML=`
   <button onclick="openFlowChat('dj')" style="width:100%">🤖 Flow AI assistant</button>
   <button onclick="openOnlineChat()" style="width:100%;margin-top:8px">💬 DJ Chats (Flow + other DJs)</button>
   <button onclick="openChats()" style="width:100%;margin-top:8px;background:#2f3a5c;color:white">📴 Notes chat (this phone only)</button>
- \`;
+ `;
 }
 
 /* Screens */
@@ -107,7 +107,7 @@ function openFlowChat(from){
 function ocFlowBack(){if(ocFlowFrom==='list'&&ocSession&&ocProfile){ocShow('list');ocLoadList()}else showPage('dj')}
 function ocFlowPreview(){
  const bubbles=document.querySelectorAll('#flowMessages .bubble');
- if(bubbles.length){const b=bubbles[bubbles.length-1];const t=((b.firstChild&&b.firstChild.nodeValue)||'').replace(/\\s+/g,' ').trim();if(t)return t.slice(0,60)}
+ if(bubbles.length){const b=bubbles[bubbles.length-1];const t=((b.firstChild&&b.firstChild.nodeValue)||'').replace(/\s+/g,' ').trim();if(t)return t.slice(0,60)}
  return 'Hey, I can do more than plan music. Ask me anything!';
 }
 
