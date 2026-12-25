@@ -1,10 +1,11 @@
 /* DJ Flow Pro service worker */
-const CACHE_NAME = "djflow-pro-pwa-v4";
+const CACHE_NAME = "djflow-pro-pwa-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./onlinechat.js",
   "./chatui.js",
+  "./djflow-icon.svg",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
