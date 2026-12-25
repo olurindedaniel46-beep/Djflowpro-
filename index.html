@@ -391,7 +391,22 @@ footer{text-align:center;color:#7e879e;padding:25px}
  <!-- ========== MORE ========== -->
  <section class="page" id="page-more">
   <h2>☰ More</h2>
-  <div class="soon">Settings and extra tools will go here later.</div>
+  <div class="soon">
+   <h3 style="margin-top:0">🎨 Choose your app background</h3>
+   <p>Pick the look you enjoy. Your choice will be saved on this phone.</p>
+   <div class="theme-picker" role="group" aria-label="App background theme">
+    <button class="theme-option" type="button" data-theme-choice="black" aria-pressed="false">
+     <span class="swatch" style="background:#080a0e"></span>Black
+    </button>
+    <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">
+     <span class="swatch" style="background:#f3f5f8"></span>White
+    </button>
+    <button class="theme-option" type="button" data-theme-choice="blue" aria-pressed="false">
+     <span class="swatch" style="background:#102b4a"></span>Blue
+    </button>
+   </div>
+   <p id="themeStatus" style="font-size:12px;margin-bottom:0">Current background: Dark.</p>
+  </div>
  </section>
 
  <!-- ========== DJ CHAT ========== -->
@@ -1230,5 +1245,26 @@ if ("serviceWorker" in navigator) {
 <script src="onlinechat.js"></script>
 <script src="chatui.js"></script>
 <script src="vinyl.js"></script>
+<script>
+/* ---------- APP APPEARANCE ---------- */
+function applyAppTheme(theme){
+ const allowed=['black','light','blue'];
+ if(!allowed.includes(theme))theme='black';
+ document.body.dataset.appTheme=theme;
+ try{localStorage.setItem('djflow_app_theme',theme)}catch(e){}
+ document.querySelectorAll('[data-theme-choice]').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.themeChoice===theme));
+ });
+ const names={black:'Black',light:'White',blue:'Blue'};
+ const status=document.getElementById('themeStatus');
+ if(status)status.textContent='Current background: '+names[theme]+'.';
+}
+document.querySelectorAll('[data-theme-choice]').forEach(button=>{
+ button.addEventListener('click',()=>applyAppTheme(button.dataset.themeChoice));
+});
+let savedAppTheme='black';
+try{savedAppTheme=localStorage.getItem('djflow_app_theme')||'black'}catch(e){}
+applyAppTheme(savedAppTheme);
+</script>
 </body>
 </html>
