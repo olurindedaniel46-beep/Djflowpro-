@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#10121b">
+<meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -243,10 +243,24 @@ footer{text-align:center;color:#7e879e;padding:25px}
  <p>Your music. Your mix. Your flow.</p>
 </div>
 
-<header><img src="file_00000000b9c88210883288df3b247f45.png"
-     alt="DJ Flow Pro Logo"
-     style="width:120px;height:120px;object-fit:contain;">
- <p>   Your music. Your mix. Your flow.</p>
+<header class="brand-header">
+ <div class="brand-lockup">
+  <div class="brand-emblem" aria-label="DJ DO logo">
+   <svg viewBox="0 0 100 100" role="img" aria-hidden="true">
+    <defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#42f5d4"/><stop offset="1" stop-color="#a66cff"/></linearGradient></defs>
+    <circle cx="50" cy="50" r="46" fill="#111a2c" stroke="url(#brandGrad)" stroke-width="4"/>
+    <circle cx="50" cy="50" r="34" fill="none" stroke="#27354b" stroke-width="2"/>
+    <path d="M19 50h8l5-15 8 30 8-23 7 16 6-8h20" fill="none" stroke="url(#brandGrad)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="50" cy="50" r="5" fill="#f4f7ff"/>
+   </svg>
+  </div>
+  <div class="brand-copy">
+   <span class="brand-kicker">DJ DO PRESENTS</span>
+   <h1>DJ FLOW <span>PRO</span></h1>
+   <p>Your music. Your mix. Your flow.</p>
+  </div>
+ </div>
+ <div class="brand-live"><i></i> BUILT FOR THE MIX</div>
 </header>
 <main>
 
@@ -1208,7 +1222,7 @@ if ("serviceWorker" in navigator) {
 </script>
 <link rel="stylesheet" href="theme.css">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#191c2b">
+<meta name="theme-color" content="#0b1020">
 <link rel="icon" href="icon-192.png">
 <script src="flowai.js"></script>
 <script src="decks.js"></script>
