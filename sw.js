@@ -1,8 +1,8 @@
 /* sw.js - lets DJ Flow Pro open without internet */
-const CACHE='djflow-v1';
+const CACHE='djflow-v2';
 const FILES=[
  './','./djflow.html','./flowai.js','./decks.js','./beat.js',
- './onlinechat.js','./vinyl.js','./theme.css','./manifest.json',
+ './onlinechat.js','./chatui.js','./vinyl.js','./theme.css','./manifest.json',
  './icon-192.png','./icon-512.png','./icon-maskable-512.png'
 ];
 
