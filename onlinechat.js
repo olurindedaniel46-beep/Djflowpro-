@@ -167,9 +167,7 @@ function buildOnlinePage(){
     <input id="ocPass" type="password" placeholder="Password (6 or more characters)">
     <button id="ocGo" onclick="ocSubmitAuth()">Sign in</button>
     <div class="actions" style="margin-top:8px">
-     <button id="ocForgot" onclick="ocForgot()" style="background:#2f3a5c;color:white">Forgot password</button>
-     <button onclick="ocOpenSetup()" style="background:#2f3a5c;color:white">⚙️ Server settings</button>
-    </div>
+     <button id="ocForgot" onclick="ocForgot()" style="background:#2f3a5c;color:white">Forgot password</button></div>
     <div class="chatnote">Your email is only used to sign in. It is never shown to other DJs. Your phone number is saved as "not verified" and is also never shown.</div>
    </div>
   </div>
