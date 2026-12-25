@@ -143,3 +143,68 @@ footer{color:#71829c}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* User-selectable appearance themes */
+body[data-app-theme="black"]{
+ --bg:#050608;--panel:#101216;--panel2:#171a20;--line:#30343d;
+ background:radial-gradient(ellipse at 50% -15%,rgba(66,245,212,.07),transparent 38%),linear-gradient(180deg,#050608,#0b0d11 60%,#050608)!important;
+}
+body[data-app-theme="black"] .brand-header,
+body[data-app-theme="black"] .card,
+body[data-app-theme="black"] .deck,
+body[data-app-theme="black"] .crossfader,
+body[data-app-theme="black"] .chatbox,
+body[data-app-theme="black"] .soon,
+body[data-app-theme="black"] .song,
+body[data-app-theme="black"] .chatitem{background:linear-gradient(145deg,#171a20,#0e1014)!important}
+body[data-app-theme="black"] #nav{background:rgba(5,6,8,.96)!important}
+body[data-app-theme="black"] input,
+body[data-app-theme="black"] select,
+body[data-app-theme="black"] textarea{background:#101216!important}
+body[data-app-theme="light"]{
+ --bg:#f3f5f8;--panel:#fff;--panel2:#edf1f6;--line:#d7deea;
+ background:linear-gradient(180deg,#f7f9fc,#edf1f6)!important;color:#182235!important;
+}
+body[data-app-theme="light"] .brand-header{background:linear-gradient(120deg,#fff,#eaf1f7)!important;border-bottom:1px solid #d8e0eb!important}
+body[data-app-theme="light"] .brand-copy h1{color:#17243a!important}
+body[data-app-theme="light"] .brand-copy p,
+body[data-app-theme="light"] .brand-live,
+body[data-app-theme="light"] p,
+body[data-app-theme="light"] h2{color:#43516a!important}
+body[data-app-theme="light"] .card,
+body[data-app-theme="light"] .deck,
+body[data-app-theme="light"] .crossfader,
+body[data-app-theme="light"] .chatbox,
+body[data-app-theme="light"] .soon,
+body[data-app-theme="light"] .song,
+body[data-app-theme="light"] .chatitem{background:linear-gradient(145deg,#fff,#edf2f8)!important;border-color:#d9e1ec!important;color:#17243a!important}
+body[data-app-theme="light"] input,
+body[data-app-theme="light"] select,
+body[data-app-theme="light"] textarea{background:#fff!important;color:#17243a!important;border-color:#cbd5e1!important}
+body[data-app-theme="light"] #nav{background:rgba(255,255,255,.96)!important;border-top-color:#d8e0eb!important}
+body[data-app-theme="light"] #nav button{color:#627089!important}
+body[data-app-theme="light"] #nav button.active{color:#087f72!important}
+body[data-app-theme="light"] .chatnote{background:#f1f5f9!important;color:#53627a!important}
+body[data-app-theme="light"] .bubble.flow,
+body[data-app-theme="light"] #convoMessages{background:#f1f5f9!important;color:#17243a!important}
+body[data-app-theme="blue"]{
+ --bg:#07172b;--panel:#102743;--panel2:#163454;--line:#285078;
+ background:radial-gradient(ellipse at 12% -8%,rgba(72,151,255,.18),transparent 38%),linear-gradient(180deg,#07172b,#0b2340 55%,#07172b)!important;
+}
+body[data-app-theme="blue"] .brand-header,
+body[data-app-theme="blue"] .card,
+body[data-app-theme="blue"] .deck,
+body[data-app-theme="blue"] .crossfader,
+body[data-app-theme="blue"] .chatbox,
+body[data-app-theme="blue"] .soon,
+body[data-app-theme="blue"] .song,
+body[data-app-theme="blue"] .chatitem{background:linear-gradient(145deg,#17385b,#102744)!important}
+body[data-app-theme="blue"] #nav{background:rgba(7,23,43,.96)!important}
+body[data-app-theme="blue"] input,
+body[data-app-theme="blue"] select,
+body[data-app-theme="blue"] textarea{background:#102743!important}
+.theme-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.theme-option{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px!important;background:#18243a!important;color:#eaf2ff!important;border:1px solid #34445d!important}
+.theme-option .swatch{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+.theme-option[aria-pressed="true"]{outline:2px solid #42f5d4;outline-offset:2px}
+body[data-app-theme="light"] .theme-option{background:#fff!important;color:#17243a!important;border-color:#cbd5e1!important}
