@@ -1,6 +1,6 @@
 /* onlinechat.js - Online DJ Chat for DJ Flow Pro (Firebase free plan) */
 
-let ocCfg=null;
+let ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'};
 let ocSession=null;
 let ocToken='';
 let ocTokenExp=0;
@@ -18,8 +18,7 @@ let ocChats=[];
 let ocNotifyEnabled=false;
 let ocPresenceTimer=null;
 
-// Fixed client connection details. Privileged credentials remain in Cloudflare Worker secrets.
-const ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'};
+// Privileged credentials remain in Cloudflare Worker secrets.
 try{ocSession=JSON.parse(localStorage.getItem('djflow_session')||'null')}catch(e){}
 
 function ocEl(id){return document.getElementById(id)}
@@ -27,7 +26,7 @@ function ocNote(t){const e=ocEl('ocNote');if(e)e.textContent=t||''}
 
 function ocShow(view){
  ocView=view;
- ['Setup','Auth','Profile','List','Chat'].forEach(v=>{
+ ['Auth','Profile','List','Chat'].forEach(v=>{
   ocEl('oc'+v+'View').style.display=(v.toLowerCase()===view)?'block':'none';
  });
  ocNote('');
