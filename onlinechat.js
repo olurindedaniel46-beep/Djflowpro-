@@ -399,7 +399,7 @@ function ocSetMe(){
  ocEl('ocMeAvatar').textContent=(ocProfile.name||'?').charAt(0).toUpperCase();
  ocEl('ocMeName').textContent=ocProfile.name+(isAdmin?' 👑 Admin':'');
  ocEl('ocMeUser').textContent='@'+ocProfile.username;
- ocEl('ocAdminBanner').style.display=ocAdmin?'none':'block';
+ ocEl('ocAdminBanner').style.display='none';
 }
 
 async function ocEnterApp(){
