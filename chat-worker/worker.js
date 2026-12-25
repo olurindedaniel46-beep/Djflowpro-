@@ -4,7 +4,7 @@
  */
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const b64url=v=>btoa(String.fromCharCode(...new TextEncoder().encode(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
-const validUser=v=>typeof v==="string"&&/^[a-z0-9_]{3,20}$/.test(v);
+const validUser=v=>typeof v==="string"&&/^[a-z0-9._]{3,30}$/.test(v);
 const cleanId=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
 async function auth(req,env){
  const m=(req.headers.get("authorization")||"").match(/^Bearer (.+)$/i);if(!m)throw new Error("Sign in is required.");
