@@ -27,3 +27,5 @@ The service worker pre-caches the app shell only. Individual DJ music files are 
 Cloudflare Git deployment trigger: repository connection verified; production branch is main.
 
 Firebase sign-in fetch fallback update: 2026-12-26.
+
+Firebase Web API key correction: 2026-12-26.
