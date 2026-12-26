@@ -153,35 +153,6 @@ function buildOnlinePage(){
   </div>
   <p id="ocNote" class="ocerr"></p>
 
-  <div id="ocAuthView" style="display:none">
-   <div class="chatbox">
-    <div class="octabs">     <button id="ocTabLogin" class="active" onclick="ocAuthTab('login')">Sign in</button>
-     <button id="ocTabReg" onclick="ocAuthTab('register')">Register</button>
-    </div>
-    <div id="ocRegFields" style="display:none">
-     <input id="ocName" placeholder="Your name (shown in chats)" maxlength="40">
-     <input id="ocUser" placeholder="Username (letters, numbers, _ )" maxlength="20" autocapitalize="none">
-     <input id="ocPhone" type="tel" placeholder="Phone number (optional, not verified)">
-    </div>
-    <input id="ocEmail" type="email" placeholder="Email" autocapitalize="none">
-    <input id="ocPass" type="password" placeholder="Password (6 or more characters)">
-    <button id="ocGo" onclick="ocSubmitAuth()">Sign in</button>
-    <div class="actions" style="margin-top:8px">
-     <button id="ocForgot" onclick="ocForgot()" style="background:#2f3a5c;color:white">Forgot password</button></div>
-    <div class="chatnote">Your email is only used to sign in. It is never shown to other DJs. Your phone number is saved as "not verified" and is also never shown.</div>
-   </div>
-  </div>
-
-  <div id="ocProfileView" style="display:none">
-   <div class="chatbox">
-    <h3 style="margin-top:0">Finish your profile</h3>
-    <input id="ocPName" placeholder="Your name (shown in chats)" maxlength="40">
-    <input id="ocPUser" placeholder="Username (letters, numbers, _ )" maxlength="20" autocapitalize="none">
-    <input id="ocPPhone" type="tel" placeholder="Phone number (optional, not verified)">
-    <button onclick="ocSaveProfile()">Save profile</button>
-   </div>
-  </div>
-
   <div id="ocListView" style="display:none">
    <div class="chatbox">
     <div class="convohead" style="margin-bottom:0">
@@ -240,11 +211,14 @@ function buildOnlinePage(){
 
 /* ---------- Opening and settings ---------- */
 function openOnlineChat(){
+ if(!ocSession){
+  if(typeof appShowAuth==='function')appShowAuth('Sign in to use Online DJ Chat.');
+  return;
+ }
  showPage('online');
  const nb=document.querySelector('#nav button[data-page="dj"]');
  if(nb)nb.classList.add('active');
- if(!ocCfg||!ocCfg.chatApi){ocNote('Secure chat is temporarily unavailable.');ocShow('auth');return}
- if(!ocSession){ocAuthTab(ocMode);ocShow('auth');return}
+ if(!ocCfg||!ocCfg.chatApi){ocNote('Secure chat is temporarily unavailable.');return}
  if(ocView==='list'||ocView==='chat')return;
  ocEnterApp();
 }
@@ -346,16 +320,10 @@ async function ocForgot(){
 }
 
 function ocSignOut(){
+ if(typeof appSignOut==='function'){appSignOut();return}
  if(ocPresenceTimer){clearInterval(ocPresenceTimer);ocPresenceTimer=null}
- ocSession=null;
- ocToken='';
- ocTokenExp=0;
- ocProfile=null;
- ocCurrent=null;
- ocChats=[];
+ ocSession=null;ocToken='';ocTokenExp=0;ocProfile=null;ocCurrent=null;ocChats=[];
  try{localStorage.removeItem('djflow_session')}catch(e){}
- ocAuthTab('login');
- ocShow('auth');
 }
 
 /* ---------- Entering the app ---------- */
@@ -372,8 +340,8 @@ async function ocEnterApp(){
  try{
   ocProfile=(await ocApiProfile()).profile;
   if(!ocProfile){
-   ocShow('profile');
-   ocNote('Choose your name and username to finish.');
+   if(typeof appShowProfile==='function')appShowProfile();
+   ocNote('Complete your DJ Flow Pro profile to activate Online DJ Chat.');
    return;
   }
   ocAdmin=null;
@@ -386,10 +354,8 @@ async function ocEnterApp(){
   ocPresenceTimer=setInterval(ocHeartbeat,30000);
  }catch(e){
   const msg=ocFail(e);
-  if(ocView!=='list'){
-   ocShow('auth');
-  }
   ocNote(msg);
+  if(/session ended|invalid or expired/i.test(msg)&&typeof appShowAuth==='function')appShowAuth(msg);
  }
 }
 
@@ -663,9 +629,6 @@ function ocStartNotificationPolling(){
 /* Startup */
 function ocInit(){
  if(!document.getElementById('page-online'))buildOnlinePage();
- if(ocSession&&ocCfg&&ocCfg.chatApi){ocToken='';ocEnterApp()}
- else if(ocCfg&&ocCfg.chatApi){ocAuthTab(ocMode);ocShow('auth')}
- else{ocShow('setup')}
  ocStartNotificationPolling();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ocInit,{once:true});
