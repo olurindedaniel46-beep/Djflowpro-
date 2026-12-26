@@ -7,7 +7,6 @@ let ocTokenExp=0;
 let ocProfile=null;
 let ocAdmin=null;
 let ocView='';
-let ocMode='login';
 let ocCurrent=null;
 let ocMsgs=[];
 let ocShown=new Set();
@@ -153,35 +152,6 @@ function buildOnlinePage(){
   </div>
   <p id="ocNote" class="ocerr"></p>
 
-  <div id="ocAuthView" style="display:none">
-   <div class="chatbox">
-    <div class="octabs">     <button id="ocTabLogin" class="active" onclick="ocAuthTab('login')">Sign in</button>
-     <button id="ocTabReg" onclick="ocAuthTab('register')">Register</button>
-    </div>
-    <div id="ocRegFields" style="display:none">
-     <input id="ocName" placeholder="Your name (shown in chats)" maxlength="40">
-     <input id="ocUser" placeholder="Username (letters, numbers, _ )" maxlength="20" autocapitalize="none">
-     <input id="ocPhone" type="tel" placeholder="Phone number (optional, not verified)">
-    </div>
-    <input id="ocEmail" type="email" placeholder="Email" autocapitalize="none">
-    <input id="ocPass" type="password" placeholder="Password (6 or more characters)">
-    <button id="ocGo" onclick="ocSubmitAuth()">Sign in</button>
-    <div class="actions" style="margin-top:8px">
-     <button id="ocForgot" onclick="ocForgot()" style="background:#2f3a5c;color:white">Forgot password</button></div>
-    <div class="chatnote">Your email is only used to sign in. It is never shown to other DJs. Your phone number is saved as "not verified" and is also never shown.</div>
-   </div>
-  </div>
-
-  <div id="ocProfileView" style="display:none">
-   <div class="chatbox">
-    <h3 style="margin-top:0">Finish your profile</h3>
-    <input id="ocPName" placeholder="Your name (shown in chats)" maxlength="40">
-    <input id="ocPUser" placeholder="Username (letters, numbers, _ )" maxlength="20" autocapitalize="none">
-    <input id="ocPPhone" type="tel" placeholder="Phone number (optional, not verified)">
-    <button onclick="ocSaveProfile()">Save profile</button>
-   </div>
-  </div>
-
   <div id="ocListView" style="display:none">
    <div class="chatbox">
     <div class="convohead" style="margin-bottom:0">
@@ -240,11 +210,14 @@ function buildOnlinePage(){
 
 /* ---------- Opening and settings ---------- */
 function openOnlineChat(){
+ if(!ocSession){
+  if(typeof appShowAuth==='function')appShowAuth('Sign in to use Online DJ Chat.');
+  return;
+ }
  showPage('online');
  const nb=document.querySelector('#nav button[data-page="dj"]');
  if(nb)nb.classList.add('active');
- if(!ocCfg||!ocCfg.chatApi){ocNote('Secure chat is temporarily unavailable.');ocShow('auth');return}
- if(!ocSession){ocAuthTab(ocMode);ocShow('auth');return}
+ if(!ocCfg||!ocCfg.chatApi){ocNote('Secure chat is temporarily unavailable.');return}
  if(ocView==='list'||ocView==='chat')return;
  ocEnterApp();
 }
@@ -253,109 +226,15 @@ function ocBackToDJ(){
  showPage('dj');
 }
 
-function ocSuggestUsername(nameId,userId){
- const name=ocEl(nameId).value.trim().toLowerCase();
- const parts=name.split(' ').filter(Boolean);
- ocEl(userId).value=parts.join('.').replace(/[^a-z0-9.]/g,'').slice(0,30);
-}
-
-function ocAuthTab(mode){
- ocMode=mode;
- ocEl('ocTabLogin').classList.toggle('active',mode==='login');
- ocEl('ocTabReg').classList.toggle('active',mode==='register');
- ocEl('ocRegFields').style.display=mode==='register'?'block':'none';
- ocEl('ocForgot').style.display=mode==='login'?'inline-block':'none';
- ocEl('ocGo').textContent=mode==='login'?'Sign in':'Create account';
-}
-
 /* ---------- Register, sign in, profile ---------- */
 async function ocCreateProfile(name,username,phone,email){
  await ocApiRequest('/v1/profile','POST',{name,username,phone:phone||''});
 }
-async function ocSubmitAuth(){
- const email=ocEl('ocEmail').value.trim();
- const pass=ocEl('ocPass').value;
- if(!email||!pass){ocNote('Type your email and password.');return}
- const btn=ocEl('ocGo');
- btn.disabled=true;
- ocNote(ocMode==='login'?'Signing in...':'Creating your account...');
- try{
-  if(ocMode==='register'){
-   const name=ocEl('ocName').value.trim();
-   const username=(ocEl('ocUser').value.trim()||name.trim().toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
-   const phone=ocEl('ocPhone').value.trim();
-   if(!name){ocNote('Type your name.');return}
-   if(!/^[a-z0-9._]{3,30}$/.test(username)){
-    ocNote('Use 3–30 letters, numbers, dots or underscores for your username.');
-    return;
-   }
-   if(pass.length<6){ocNote('Password must be at least 6 characters.');return}
-   const data=await ocAuthCall('signUp',{email:email,password:pass,returnSecureToken:true});
-   ocSetSession(data);
-   ocProfile=null;
-   try{
-    await ocCreateProfile(name,username,phone,email);
-   }catch(e){
-    ocEl('ocPName').value=name;
-    ocEl('ocPUser').value=username;
-    ocEl('ocPPhone').value=phone;
-    ocShow('profile');
-    ocNote('Your account was created, but the profile could not be saved: '+ocFail(e)+' Check the username and tap Save profile.');
-    return;
-   }
-  }else{
-   const data=await ocAuthCall('signInWithPassword',{email:email,password:pass,returnSecureToken:true});
-   ocSetSession(data);
-  }
-  ocEl('ocPass').value='';
-  await ocEnterApp(); }catch(e){
-  ocNote(ocFail(e));
- }finally{
-  btn.disabled=false;
- }
-}
-
-async function ocSaveProfile(){
- const name=ocEl('ocPName').value.trim();
- const username=ocEl('ocPUser').value.trim().toLowerCase().replace(/^@/,'');
- const phone=ocEl('ocPPhone').value.trim();
- if(!name){ocNote('Type your name.');return}
- if(!/^[a-z0-9_]{3,20}$/.test(username)){
-  ocNote('Username: 3 to 20 letters, numbers or underscores.');
-  return;
- }
- try{
-  const taken=await ocPublicGet('usernames/'+username);
-  if(taken){ocNote('The username @'+username+' is taken. Try another.');return}
-  await ocCreateProfile(name,username,phone,ocSession.email);
-  await ocEnterApp();
- }catch(e){
-  ocNote(ocFail(e));
- }
-}
-
-async function ocForgot(){
- const email=ocEl('ocEmail').value.trim();
- if(!email){ocNote('Type your email above first.');return}
- try{
-  await ocAuthCall('sendOobCode',{requestType:'PASSWORD_RESET',email:email});
-  ocNote('If that email is registered, a reset link was sent. Check your inbox and spam.');
- }catch(e){
-  ocNote('If that email is registered, a reset link was sent. Check your inbox and spam.');
- }
-}
-
 function ocSignOut(){
+ if(typeof appSignOut==='function'){appSignOut();return}
  if(ocPresenceTimer){clearInterval(ocPresenceTimer);ocPresenceTimer=null}
- ocSession=null;
- ocToken='';
- ocTokenExp=0;
- ocProfile=null;
- ocCurrent=null;
- ocChats=[];
+ ocSession=null;ocToken='';ocTokenExp=0;ocProfile=null;ocCurrent=null;ocChats=[];
  try{localStorage.removeItem('djflow_session')}catch(e){}
- ocAuthTab('login');
- ocShow('auth');
 }
 
 /* ---------- Entering the app ---------- */
@@ -372,9 +251,9 @@ async function ocEnterApp(){
  try{
   ocProfile=(await ocApiProfile()).profile;
   if(!ocProfile){
-   ocShow('profile');
-   ocNote('Choose your name and username to finish.');
-   return;
+   if(typeof appShowProfile==='function')appShowProfile();
+   ocNote('Complete your DJ Flow Pro profile to activate Online DJ Chat.');
+   return false;
   }
   ocAdmin=null;
   ocShow('list');
@@ -384,12 +263,12 @@ async function ocEnterApp(){
   ocHeartbeat();
   if(ocPresenceTimer)clearInterval(ocPresenceTimer);
   ocPresenceTimer=setInterval(ocHeartbeat,30000);
+  return true;
  }catch(e){
   const msg=ocFail(e);
-  if(ocView!=='list'){
-   ocShow('auth');
-  }
   ocNote(msg);
+  if(/session ended|invalid or expired/i.test(msg)&&typeof appShowAuth==='function')appShowAuth(msg);
+  return null;
  }
 }
 
@@ -663,9 +542,6 @@ function ocStartNotificationPolling(){
 /* Startup */
 function ocInit(){
  if(!document.getElementById('page-online'))buildOnlinePage();
- if(ocSession&&ocCfg&&ocCfg.chatApi){ocToken='';ocEnterApp()}
- else if(ocCfg&&ocCfg.chatApi){ocAuthTab(ocMode);ocShow('auth')}
- else{ocShow('setup')}
  ocStartNotificationPolling();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ocInit,{once:true});

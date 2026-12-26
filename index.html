@@ -234,6 +234,21 @@ footer{text-align:center;color:#7e879e;padding:25px}
  to{opacity:0;visibility:hidden}
 }
 </style>
+<style>
+#appAuthGate{position:fixed;inset:0;z-index:10000;background:rgba(10,13,23,.98);display:none;align-items:center;justify-content:center;padding:22px;overflow:auto}
+#appAuthGate.show{display:flex}
+#appAuthCard{width:100%;max-width:430px;background:#191c2b;border:1px solid #34405b;border-radius:22px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#appAuthCard h1{font-size:25px;color:#42e8c5;margin:0 0 6px}
+#appAuthCard p{color:#aeb5ca;font-size:13px;line-height:1.5}
+#appAuthCard input{margin:7px 0}
+#appAuthMessage{min-height:20px;color:#42e8c5;font-size:13px}
+.app-auth-tabs{display:flex;gap:8px;margin:14px 0}
+.app-auth-tabs button{flex:1;background:#2f3a5c;color:white}
+.app-auth-tabs button.active{background:#42e8c5;color:#10121b}
+#appAuthProfileFields{display:none}
+#appAccountCard{background:#202438;border:1px solid #343a53;border-radius:14px;padding:14px;margin:12px 0}
+#appAccountCard small{display:block;color:#aeb5ca;margin-top:4px}
+</style>
 </head>
 
 <body>
@@ -241,6 +256,31 @@ footer{text-align:center;color:#7e879e;padding:25px}
  <div class="logo">🎧</div>
  <h1>DJ FLOW PRO</h1>
  <p>Your music. Your mix. Your flow.</p>
+</div>
+
+<div id="appAuthGate" role="dialog" aria-modal="true" aria-label="DJ Flow Pro account">
+ <div id="appAuthCard">
+  <div style="font-size:38px">🎧</div>
+  <h1>DJ FLOW PRO</h1>
+  <p id="appAuthSubtitle">One account for your music, DJ tools and Online Chat.</p>
+  <div class="app-auth-tabs" id="appAuthTabs">
+   <button id="appLoginTab" class="active" onclick="appAuthTab('login')">Sign in</button>
+   <button id="appRegisterTab" onclick="appAuthTab('register')">Create account</button>
+  </div>
+  <div id="appAuthProfileFields">
+   <input id="appAuthName" placeholder="Your full name" maxlength="40" autocomplete="name">
+   <input id="appAuthUsername" placeholder="DJ username (e.g. daniel.d)" maxlength="30" autocapitalize="none">
+   <input id="appAuthPhone" type="tel" placeholder="Phone number (optional)">
+  </div>
+  <div id="appAuthLoginFields">
+   <input id="appAuthEmail" type="email" placeholder="Email address" autocomplete="email" autocapitalize="none">
+   <input id="appAuthPassword" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password">
+  </div>
+  <button id="appAuthSubmit" onclick="appSubmitAuth()" style="width:100%;margin-top:8px">Sign in</button>
+  <button id="appAuthForgot" onclick="appForgotPassword()" style="width:100%;margin-top:8px;background:#2f3a5c;color:white">Forgot password?</button>
+  <p id="appAuthMessage"></p>
+  <p style="font-size:11px">Your account is used across DJ Flow Pro. Online Chat uses this same sign-in—no second account.</p>
+ </div>
 </div>
 
 <header class="brand-header">
@@ -392,6 +432,13 @@ footer{text-align:center;color:#7e879e;padding:25px}
  <section class="page" id="page-more">
   <h2>☰ More</h2>
   <div class="soon">
+
+   <div id="appAccountCard">
+    <h3 style="margin:0">👤 DJ Flow Pro Account</h3>
+    <strong id="appAccountName">Not signed in</strong>
+    <small id="appAccountEmail"></small>
+    <button onclick="appSignOut()" style="margin-top:10px;background:#2f3a5c;color:white">Sign out of DJ Flow Pro</button>
+   </div>
    <h3 style="margin-top:0">🎨 Choose your app background</h3>
    <p>Pick the look you enjoy. Your choice will be saved on this phone.</p>
    <div class="theme-picker" role="group" aria-label="App background theme">
@@ -1243,6 +1290,7 @@ if ("serviceWorker" in navigator) {
 <script src="decks.js"></script>
 <script src="beat.js"></script>
 <script src="onlinechat.js"></script>
+<script src="app-auth.js"></script>
 <script src="chatui.js"></script>
 <script src="vinyl.js"></script>
 <script>

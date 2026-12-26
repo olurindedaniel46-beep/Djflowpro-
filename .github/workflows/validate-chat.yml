@@ -1,24 +1,28 @@
-name: Validate DJ Flow Pro chat source
+name: Validate DJ Flow Pro authentication and chat
 on:
   pull_request:
     branches: [main]
     paths:
       - "onlinechat.js"
-      - "chat-worker/**"
-      - "firebase.database.rules.json"
+      - "app-auth.js"
+      - "index.html"
       - "chat-worker/**"
       - "firebase.database.rules.json"
       - "CHAT-SECURITY-STATUS.md"
       - "tests/onlinechat-security-smoke.js"
+      - "tests/app-auth-smoke.js"
       - ".github/workflows/validate-chat.yml"
   push:
-    branches: [chat-social-upgrade]
+    branches: [main, app-wide-auth]
     paths:
       - "onlinechat.js"
+      - "app-auth.js"
+      - "index.html"
       - "chat-worker/**"
       - "firebase.database.rules.json"
       - "CHAT-SECURITY-STATUS.md"
       - "tests/onlinechat-security-smoke.js"
+      - "tests/app-auth-smoke.js"
       - ".github/workflows/validate-chat.yml"
 
 jobs:
@@ -29,9 +33,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check online chat JavaScript syntax
-        run: node --check onlinechat.js
+      - name: Check app and chat JavaScript syntax
+        run: |
+          node --check onlinechat.js
+          node --check app-auth.js
       - name: Check secure chat Worker module syntax
         run: node --input-type=module --check < chat-worker/worker.js
-      - name: Run chat source and security release-gate checks
-        run: node tests/onlinechat-security-smoke.js
+      - name: Run chat and app authentication smoke checks
+        run: |
+          node tests/onlinechat-security-smoke.js
+          node tests/app-auth-smoke.js
