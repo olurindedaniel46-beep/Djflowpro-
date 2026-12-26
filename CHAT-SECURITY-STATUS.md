@@ -4,7 +4,7 @@
 
 - The `app-wide-auth` branch introduces a single DJ Flow Pro sign-in/register gate. Online Chat no longer renders its own sign-in or registration screens and consumes the same Firebase session as the app. Changes are isolated from production `main` pending CI and review.
 
-- All work remains isolated on `chat-social-upgrade`; production `main` and the backup branch have not been changed.
+- The app-wide account changes are isolated on `app-wide-auth`; production `main` and the backup branch have not been changed.
 - `onlinechat.js` now routes profile creation, friend requests, acceptance/decline, group creation, message sending, presence updates, and chat reads through the separate Cloudflare Chat API. Direct browser Firebase writes have been disabled.
 - `chat-worker/worker.js` now contains authenticated profile, DJ directory, allowlisted data reads, friend, group, message, and presence operations.
 - `firebase.database.rules.json` remains deny-all for direct browser reads/writes.
