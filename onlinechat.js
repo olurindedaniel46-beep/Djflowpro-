@@ -1,7 +1,7 @@
 /* onlinechat.js - Online DJ Chat for DJ Flow Pro (Firebase free plan) */
 
 const ocDefaultFirebaseConfig={
- apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',
+ apiKey:'AIzaSyDAqyghomf7WclT8zVLoR0qMHjZs1N_pRM',
  dbUrl:'https://djflowpro-8472f-default-rtdb.firebaseio.com',
  chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'
 };
@@ -9,6 +9,7 @@ let ocSavedFirebaseConfig=null;
 try{ocSavedFirebaseConfig=JSON.parse(localStorage.getItem('djflow_fb')||'null')}catch(e){}
 let ocCfg=Object.assign({},ocDefaultFirebaseConfig,ocSavedFirebaseConfig&&typeof ocSavedFirebaseConfig==='object'?ocSavedFirebaseConfig:{});
 /* Keep the trusted DJ Flow Pro Chat Worker fixed; restore any Firebase key previously saved by the user. */
+ocCfg.apiKey=ocDefaultFirebaseConfig.apiKey;
 ocCfg.chatApi=ocDefaultFirebaseConfig.chatApi;
 let ocSession=null;
 let ocToken='';
