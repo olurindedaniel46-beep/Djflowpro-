@@ -24,6 +24,7 @@ const checks=[
  ['App-wide registration suggests a username from the profile name',auth.includes("split(' ')")&&auth.includes('appAuthUsername')],
  ['One app-wide account gate is present',app.includes('id="appAuthGate"')&&app.includes('src="app-auth.js"')],
  ['Online Chat has no separate auth or profile screens',!source.includes('id="ocAuthView"')&&!source.includes('id="ocProfileView"')],
+ ['Chat navigation safely skips removed auth/profile elements',source.includes('if(el)el.style.display')],
  ['Online Chat uses the shared app sign-out',source.includes("if(typeof appSignOut==='function'){appSignOut();return}")],
  ['Usernames allow dots and up to 30 characters',auth.includes('{3,30}')&&worker.includes('{3,30}')],
  ['Worker verifies Firebase ID tokens',worker.includes('accounts:lookup')],
