@@ -35,7 +35,8 @@ function ocNote(t){const e=ocEl('ocNote');if(e)e.textContent=t||''}
 function ocShow(view){
  ocView=view;
  ['Auth','Profile','List','Chat'].forEach(v=>{
-  ocEl('oc'+v+'View').style.display=(v.toLowerCase()===view)?'block':'none';
+  const el=ocEl('oc'+v+'View');
+  if(el)el.style.display=(v.toLowerCase()===view)?'block':'none';
  });
  ocNote('');
 }
