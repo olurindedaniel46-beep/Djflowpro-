@@ -48,8 +48,12 @@ async function appCompleteProfile(){
  if(!/^[a-z0-9._]{3,30}$/.test(username)){appAuthMessage('Username must be 3–30 letters, numbers, dots or underscores.');return}
  const btn=appAuthEl('appAuthSubmit');btn.disabled=true;appAuthMessage('Saving your profile...');
  try{
-  await ocCreateProfile(name,username,phone,ocSession.email);
+  try{await ocCreateProfile(name,username,phone,ocSession.email)}catch(createError){
+   const existing=await ocApiProfile();
+   if(!existing.profile)throw createError;
+  }
   ocProfile=(await ocApiProfile()).profile;
+  if(!ocProfile)throw new Error('Your DJ profile could not be loaded. Try again.');
   try{localStorage.setItem('djflow_name',name)}catch(e){}
   appAuthUnlock();await ocEnterApp();appAccountRefresh();appAuthMessage('');
  }catch(e){appAuthMessage((e&&e.message)||'Could not save your profile. Check your connection and try again.')}
