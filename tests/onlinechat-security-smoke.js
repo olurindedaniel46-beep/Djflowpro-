@@ -19,7 +19,7 @@ const checks = [
   ['Presence writes use a server action', source.includes("ocApiAction('presence.update'")],
   ['Server settings are hidden from ordinary users', !source.includes('Server settings') && !source.includes('ocOpenSetup') && !source.includes('ocSaveSetup')],
   ['Fresh installs receive the project chat connection settings automatically', source.includes("chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'")],
-  ['App-wide registration suggests a username from the profile name', authSource.includes("split(/\\\\s+/)") && authSource.includes('appAuthUsername')],
+  ['App-wide registration suggests a username from the profile name', authSource.includes("split(' ')") && authSource.includes('appAuthUsername')],
   ['One app-wide account gate is present', appSource.includes('id="appAuthGate"') && appSource.includes('src="app-auth.js"')],
   ['Online Chat has no separate auth or profile screens', !source.includes('id="ocAuthView"') && !source.includes('id="ocProfileView"')],
   ['Online Chat uses the shared app sign-out', source.includes("if(typeof appSignOut==='function'){appSignOut();return}")],
