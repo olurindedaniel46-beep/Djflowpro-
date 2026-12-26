@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const source = fs.readFileSync('onlinechat.js', 'utf8');
 const securityDoc = fs.readFileSync('CHAT-SECURITY-STATUS.md', 'utf8');
 const appSource = fs.readFileSync('index.html', 'utf8');
+const authSource = fs.readFileSync('app-auth.js', 'utf8');
 
 const worker = fs.readFileSync('chat-worker/worker.js', 'utf8');
 const rules = JSON.parse(fs.readFileSync('firebase.database.rules.json', 'utf8'));
@@ -18,7 +19,10 @@ const checks = [
   ['Presence writes use a server action', source.includes("ocApiAction('presence.update'")],
   ['Server settings are hidden from ordinary users', !source.includes('Server settings') && !source.includes('ocOpenSetup') && !source.includes('ocSaveSetup')],
   ['Fresh installs receive the project chat connection settings automatically', source.includes("chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'")],
-  ['Registration suggests a username from first and last name', source.includes('function ocSuggestUsername') && source.includes('ocSuggestUsername(&quot;ocName&quot;,&quot;ocUser&quot;)')],
+  ['App-wide registration suggests a username from the profile name', authSource.includes("split(/\\\\s+/)") && authSource.includes('appAuthUsername')],
+  ['One app-wide account gate is present', appSource.includes('id="appAuthGate"') && appSource.includes('src="app-auth.js"')],
+  ['Online Chat has no separate auth or profile screens', !source.includes('id="ocAuthView"') && !source.includes('id="ocProfileView"')],
+  ['Online Chat uses the shared app sign-out', source.includes("if(typeof appSignOut==='function'){appSignOut();return}")],
   ['Usernames allow dots and up to 30 characters', source.includes('{3,30}') && worker.includes('{3,30}')],
   ['Worker verifies Firebase ID tokens', worker.includes('accounts:lookup')],
   ['Worker keeps the service-account credential server-side', worker.includes('FIREBASE_SERVICE_ACCOUNT_JSON') && !source.includes('BEGIN PRIVATE KEY')],
@@ -35,7 +39,7 @@ const checks = [
   ['Admin role cannot be self-claimed from the browser', source.includes('Admin claiming is disabled until trusted server-side identity verification is installed') && !source.includes('onclick="ocClaimAdmin()"')],
   ['Release notes prohibit public Firebase rules', securityDoc.includes('Never solve permission errors by enabling public reads/writes or broad authenticated access')],
   ['Release notes require two-account authorization tests', securityDoc.includes('two-account end-to-end tests')],
-  ['No service-account private key is embedded in browser source', !/BEGIN PRIVATE KEY|private_key\\s*[:=]/i.test(source + appSource)]
+  ['No service-account private key is embedded in browser source', !/BEGIN PRIVATE KEY|private_key\\s*[:=]/i.test(source + appSource + authSource)]
 ];;
 
 let failed = false;
