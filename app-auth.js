@@ -42,7 +42,7 @@ function appAuthUnlock(){
 }
 async function appCompleteProfile(){
  const name=appAuthEl('appAuthName').value.trim();
- const username=(appAuthEl('appAuthUsername').value.trim()||name.toLowerCase().split(/\\s+/).filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
+ const username=(appAuthEl('appAuthUsername').value.trim()||name.toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
  const phone=appAuthEl('appAuthPhone').value.trim();
  if(!name){appAuthMessage('Enter your name.');return}
  if(!/^[a-z0-9._]{3,30}$/.test(username)){appAuthMessage('Username must be 3–30 letters, numbers, dots or underscores.');return}
@@ -63,7 +63,7 @@ async function appSubmitAuth(){
  try{
   if(appAuthMode==='register'){
    const name=appAuthEl('appAuthName').value.trim();
-   const username=(appAuthEl('appAuthUsername').value.trim()||name.toLowerCase().split(/\\s+/).filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
+   const username=(appAuthEl('appAuthUsername').value.trim()||name.toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
    const phone=appAuthEl('appAuthPhone').value.trim();
    if(!name)throw new Error('Enter your full name.');
    if(!/^[a-z0-9._]{3,30}$/.test(username))throw new Error('Username must be 3–30 letters, numbers, dots or underscores.');
