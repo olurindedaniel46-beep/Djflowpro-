@@ -253,7 +253,7 @@ async function ocEnterApp(){
   if(!ocProfile){
    if(typeof appShowProfile==='function')appShowProfile();
    ocNote('Complete your DJ Flow Pro profile to activate Online DJ Chat.');
-   return;
+   return false;
   }
   ocAdmin=null;
   ocShow('list');
