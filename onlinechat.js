@@ -1,6 +1,15 @@
 /* onlinechat.js - Online DJ Chat for DJ Flow Pro (Firebase free plan) */
 
-let ocCfg={apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'};
+const ocDefaultFirebaseConfig={
+ apiKey:'AIzaSyDAQyghomf7WclT8zVLoR0qMHjZs1N_pRM',
+ dbUrl:'https://djflowpro-8472f-default-rtdb.firebaseio.com',
+ chatApi:'https://wandering-darkness-46f6djflowpro-chat-api.olurindedaniel46.workers.dev'
+};
+let ocSavedFirebaseConfig=null;
+try{ocSavedFirebaseConfig=JSON.parse(localStorage.getItem('djflow_fb')||'null')}catch(e){}
+let ocCfg=Object.assign({},ocDefaultFirebaseConfig,ocSavedFirebaseConfig&&typeof ocSavedFirebaseConfig==='object'?ocSavedFirebaseConfig:{});
+/* Keep the trusted DJ Flow Pro Chat Worker fixed; restore any Firebase key previously saved by the user. */
+ocCfg.chatApi=ocDefaultFirebaseConfig.chatApi;
 let ocSession=null;
 let ocToken='';
 let ocTokenExp=0;
@@ -44,20 +53,31 @@ function ocAuthErr(data){
  if(/WEAK_PASSWORD/.test(m))return 'Password must be at least 6 characters.';
  if(/EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(m))return 'Wrong email or password.';
  if(/TOO_MANY_ATTEMPTS/.test(m))return 'Too many tries. Wait a few minutes and try again.';
- if(/OPERATION_NOT_ALLOWED/.test(m))return 'Email/Password sign-in is not turned on in Firebase (Authentication, Sign-in method).';
- if(/API key not valid|API_KEY_INVALID/i.test(m))return 'The sign-in service configuration is invalid. Contact DJ Flow Pro support.';
+ if(/OPERATION_NOT_ALLOWED/.test(m))return 'Email/Password sign-in is not enabled. Turn it on in Firebase Authentication → Sign-in method.';
+ if(/API_KEY_HTTP_REFERRER_BLOCKED/.test(m))return 'Firebase blocked this app address. Add the exact DJ Flow Pro website address to the API key HTTP referrer allowlist.';
+ if(/API_KEY_SERVICE_BLOCKED/.test(m))return 'This Firebase API key does not allow Identity Toolkit. Allow identitytoolkit.googleapis.com for this key.';
+ if(/SERVICE_DISABLED/.test(m))return 'Firebase Identity Toolkit is disabled for this Google Cloud project. Enable it in Google Cloud APIs & Services.';
+ if(/API key not valid|API_KEY_INVALID/i.test(m))return 'Firebase rejected the Web API key. The key may be deleted or belong to another Firebase project. Restore the key from Firebase Console → Project settings → Your apps → Web app.';
  return m?('Sign-in problem: '+m):'Something went wrong. Check your internet.';
 }
 
 /* ---------- Firebase sign-in (REST) ---------- */
 async function ocAuthCall(endpoint,body){
- const res=await fetch(
-  'https://identitytoolkit.googleapis.com/v1/accounts:'+endpoint+'?key='+encodeURIComponent(ocCfg.apiKey),
-  {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}
- );
- const data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error(ocAuthErr(data));
- return data;
+ const keys=[...new Set([ocCfg.apiKey,ocDefaultFirebaseConfig.apiKey].filter(Boolean))];
+ let lastData={};
+ for(const apiKey of keys){
+  const res=await fetch(
+   'https://identitytoolkit.googleapis.com/v1/accounts:'+endpoint+'?key='+encodeURIComponent(apiKey),
+   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}
+  );
+  const data=await res.json().catch(()=>({}));
+  if(res.ok){ocCfg.apiKey=apiKey;return data;}
+  lastData=data;
+  const message=(data&&data.error&&data.error.message)||'';
+  const keyProblem=/API_KEY_INVALID|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_SERVICE_BLOCKED|API key not valid/i.test(message);
+  if(!keyProblem)throw new Error(ocAuthErr(data));
+ }
+ throw new Error(ocAuthErr(lastData));
 }
 
 function ocSaveSession(){
