@@ -25,3 +25,5 @@ After committing:
 The service worker pre-caches the app shell only. Individual DJ music files are still stored by the app's IndexedDB logic, not bundled into this package.
 
 Cloudflare Git deployment trigger: repository connection verified; production branch is main.
+
+Firebase sign-in fetch fallback update: 2026-12-26.
