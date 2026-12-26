@@ -76,8 +76,8 @@ async function appSubmitAuth(){
   appAuthMessage('Signing in...');
   const data=await ocAuthCall('signInWithPassword',{email,password,returnSecureToken:true});ocSetSession(data);
   appAuthUnlock();
-  await ocEnterApp();
-  if(!ocProfile){appShowProfile()}
+  const profileStatus=await ocEnterApp();
+  if(profileStatus===false){appShowProfile()}
   appAccountRefresh();
   appAuthEl('appAuthPassword').value='';
  }catch(e){appAuthMessage((e&&e.message)||'Sign-in failed. Check your connection and try again.')}
