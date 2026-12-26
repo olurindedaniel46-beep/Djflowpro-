@@ -55,6 +55,7 @@ async function appCompleteProfile(){
   ocProfile=(await ocApiProfile()).profile;
   if(!ocProfile)throw new Error('Your DJ profile could not be loaded. Try again.');
   try{localStorage.setItem('djflow_name',name)}catch(e){}
+  if(typeof flowName!=='undefined')flowName=name;
   appAuthUnlock();await ocEnterApp();appAccountRefresh();appAuthMessage('');
  }catch(e){appAuthMessage((e&&e.message)||'Could not save your profile. Check your connection and try again.')}
  finally{btn.disabled=false}
@@ -82,6 +83,7 @@ async function appSubmitAuth(){
   appAuthUnlock();
   const profileStatus=await ocEnterApp();
   if(profileStatus===false){appShowProfile()}
+  if(ocProfile&&typeof flowName!=='undefined'){flowName=ocProfile.name;try{localStorage.setItem('djflow_name',flowName)}catch(e){}}
   appAccountRefresh();
   appAuthEl('appAuthPassword').value='';
  }catch(e){appAuthMessage((e&&e.message)||'Sign-in failed. Check your connection and try again.')}
@@ -105,7 +107,7 @@ function appAuthInit(){
  if(ocSession){
   appAuthEl('appAuthGate').classList.remove('show');
   appAccountRefresh();
-  ocToken='';ocEnterApp().then(()=>appAccountRefresh());
+  ocToken='';ocEnterApp().then(()=>{if(ocProfile&&typeof flowName!=='undefined'){flowName=ocProfile.name;try{localStorage.setItem('djflow_name',flowName)}catch(e){}}appAccountRefresh()});
  }else appShowAuth('Create an account or sign in to continue.');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',appAuthInit,{once:true});
