@@ -4,12 +4,15 @@ on:
     branches: [main]
     paths:
       - "onlinechat.js"
+      - "app-auth.js"
+      - "index.html"
       - "chat-worker/**"
       - "firebase.database.rules.json"
       - "chat-worker/**"
       - "firebase.database.rules.json"
       - "CHAT-SECURITY-STATUS.md"
       - "tests/onlinechat-security-smoke.js"
+      - "tests/app-auth-smoke.js"
       - ".github/workflows/validate-chat.yml"
   push:
     branches: [chat-social-upgrade]
@@ -31,7 +34,11 @@ jobs:
           node-version: 20
       - name: Check online chat JavaScript syntax
         run: node --check onlinechat.js
+      - name: Check app-wide authentication JavaScript syntax
+        run: node --check app-auth.js
       - name: Check secure chat Worker module syntax
         run: node --input-type=module --check < chat-worker/worker.js
       - name: Run chat source and security release-gate checks
         run: node tests/onlinechat-security-smoke.js
+      - name: Run app-wide authentication smoke checks
+        run: node tests/app-auth-smoke.js
