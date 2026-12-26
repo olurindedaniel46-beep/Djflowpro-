@@ -21,7 +21,7 @@ const checks=[
  ['One app-wide account gate is present',app.includes('id="appAuthGate"')&&app.includes('src="app-auth.js"')],
  ['Online Chat has no separate auth or profile screens',!source.includes('id="ocAuthView"')&&!source.includes('id="ocProfileView"')],
  ['Online Chat uses the shared app sign-out',source.includes("if(typeof appSignOut==='function'){appSignOut();return}")],
- ['Usernames allow dots and up to 30 characters',source.includes('{3,30}')&&worker.includes('{3,30}')],
+ ['Usernames allow dots and up to 30 characters',auth.includes('{3,30}')&&worker.includes('{3,30}')],
  ['Worker verifies Firebase ID tokens',worker.includes('accounts:lookup')],
  ['Worker keeps the service-account credential server-side',worker.includes('FIREBASE_SERVICE_ACCOUNT_JSON')&&!source.includes('BEGIN PRIVATE KEY')],
  ['Worker checks membership before message reads',worker.includes('await member(env,token,parts[1],user.uid)')],
