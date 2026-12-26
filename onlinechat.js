@@ -7,7 +7,6 @@ let ocTokenExp=0;
 let ocProfile=null;
 let ocAdmin=null;
 let ocView='';
-let ocMode='login';
 let ocCurrent=null;
 let ocMsgs=[];
 let ocShown=new Set();
@@ -227,98 +226,10 @@ function ocBackToDJ(){
  showPage('dj');
 }
 
-function ocSuggestUsername(nameId,userId){
- const name=ocEl(nameId).value.trim().toLowerCase();
- const parts=name.split(' ').filter(Boolean);
- ocEl(userId).value=parts.join('.').replace(/[^a-z0-9.]/g,'').slice(0,30);
-}
-
-function ocAuthTab(mode){
- ocMode=mode;
- ocEl('ocTabLogin').classList.toggle('active',mode==='login');
- ocEl('ocTabReg').classList.toggle('active',mode==='register');
- ocEl('ocRegFields').style.display=mode==='register'?'block':'none';
- ocEl('ocForgot').style.display=mode==='login'?'inline-block':'none';
- ocEl('ocGo').textContent=mode==='login'?'Sign in':'Create account';
-}
-
 /* ---------- Register, sign in, profile ---------- */
 async function ocCreateProfile(name,username,phone,email){
  await ocApiRequest('/v1/profile','POST',{name,username,phone:phone||''});
 }
-async function ocSubmitAuth(){
- const email=ocEl('ocEmail').value.trim();
- const pass=ocEl('ocPass').value;
- if(!email||!pass){ocNote('Type your email and password.');return}
- const btn=ocEl('ocGo');
- btn.disabled=true;
- ocNote(ocMode==='login'?'Signing in...':'Creating your account...');
- try{
-  if(ocMode==='register'){
-   const name=ocEl('ocName').value.trim();
-   const username=(ocEl('ocUser').value.trim()||name.trim().toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
-   const phone=ocEl('ocPhone').value.trim();
-   if(!name){ocNote('Type your name.');return}
-   if(!/^[a-z0-9._]{3,30}$/.test(username)){
-    ocNote('Use 3–30 letters, numbers, dots or underscores for your username.');
-    return;
-   }
-   if(pass.length<6){ocNote('Password must be at least 6 characters.');return}
-   const data=await ocAuthCall('signUp',{email:email,password:pass,returnSecureToken:true});
-   ocSetSession(data);
-   ocProfile=null;
-   try{
-    await ocCreateProfile(name,username,phone,email);
-   }catch(e){
-    ocEl('ocPName').value=name;
-    ocEl('ocPUser').value=username;
-    ocEl('ocPPhone').value=phone;
-    ocShow('profile');
-    ocNote('Your account was created, but the profile could not be saved: '+ocFail(e)+' Check the username and tap Save profile.');
-    return;
-   }
-  }else{
-   const data=await ocAuthCall('signInWithPassword',{email:email,password:pass,returnSecureToken:true});
-   ocSetSession(data);
-  }
-  ocEl('ocPass').value='';
-  await ocEnterApp(); }catch(e){
-  ocNote(ocFail(e));
- }finally{
-  btn.disabled=false;
- }
-}
-
-async function ocSaveProfile(){
- const name=ocEl('ocPName').value.trim();
- const username=ocEl('ocPUser').value.trim().toLowerCase().replace(/^@/,'');
- const phone=ocEl('ocPPhone').value.trim();
- if(!name){ocNote('Type your name.');return}
- if(!/^[a-z0-9_]{3,20}$/.test(username)){
-  ocNote('Username: 3 to 20 letters, numbers or underscores.');
-  return;
- }
- try{
-  const taken=await ocPublicGet('usernames/'+username);
-  if(taken){ocNote('The username @'+username+' is taken. Try another.');return}
-  await ocCreateProfile(name,username,phone,ocSession.email);
-  await ocEnterApp();
- }catch(e){
-  ocNote(ocFail(e));
- }
-}
-
-async function ocForgot(){
- const email=ocEl('ocEmail').value.trim();
- if(!email){ocNote('Type your email above first.');return}
- try{
-  await ocAuthCall('sendOobCode',{requestType:'PASSWORD_RESET',email:email});
-  ocNote('If that email is registered, a reset link was sent. Check your inbox and spam.');
- }catch(e){
-  ocNote('If that email is registered, a reset link was sent. Check your inbox and spam.');
- }
-}
-
 function ocSignOut(){
  if(typeof appSignOut==='function'){appSignOut();return}
  if(ocPresenceTimer){clearInterval(ocPresenceTimer);ocPresenceTimer=null}
@@ -352,10 +263,12 @@ async function ocEnterApp(){
   ocHeartbeat();
   if(ocPresenceTimer)clearInterval(ocPresenceTimer);
   ocPresenceTimer=setInterval(ocHeartbeat,30000);
+  return true;
  }catch(e){
   const msg=ocFail(e);
   ocNote(msg);
   if(/session ended|invalid or expired/i.test(msg)&&typeof appShowAuth==='function')appShowAuth(msg);
+  return null;
  }
 }
 
