@@ -98,7 +98,6 @@ async function appForgotPassword(){
 function appSignOut(){
  if(typeof ocPresenceTimer!=='undefined'&&ocPresenceTimer){clearInterval(ocPresenceTimer);ocPresenceTimer=null}
  if(typeof ocTick!=='undefined'&&ocTick){clearInterval(ocTick);ocTick=0}
- if(typeof ocNotifyTimer!=='undefined'&&ocNotifyTimer)clearInterval(ocNotifyTimer);
  ocSession=null;ocToken='';ocTokenExp=0;ocProfile=null;ocCurrent=null;ocChats=[];
  try{localStorage.removeItem('djflow_session')}catch(e){}
  appAccountRefresh();appShowAuth('You have signed out of DJ Flow Pro.');
