@@ -65,19 +65,25 @@ function ocAuthErr(data){
 /* ---------- Firebase sign-in (REST) ---------- */
 async function ocAuthCall(endpoint,body){
  const keys=[...new Set([ocCfg.apiKey,ocDefaultFirebaseConfig.apiKey].filter(Boolean))];
- let lastData={};
+ let lastData={},networkFailure=null;
  for(const apiKey of keys){
-  const res=await fetch(
-   'https://identitytoolkit.googleapis.com/v1/accounts:'+endpoint+'?key='+encodeURIComponent(apiKey),
-   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}
-  );
-  const data=await res.json().catch(()=>({}));
-  if(res.ok){ocCfg.apiKey=apiKey;return data;}
-  lastData=data;
-  const message=(data&&data.error&&data.error.message)||'';
-  const keyProblem=/API_KEY_INVALID|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_SERVICE_BLOCKED|API key not valid/i.test(message);
-  if(!keyProblem)throw new Error(ocAuthErr(data));
+  try{
+   const res=await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:'+endpoint+'?key='+encodeURIComponent(apiKey),
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}
+   );
+   const data=await res.json().catch(()=>({}));
+   if(res.ok){ocCfg.apiKey=apiKey;return data;}
+   lastData=data;
+   const message=(data&&data.error&&data.error.message)||'';
+   const keyProblem=/API_KEY_INVALID|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_SERVICE_BLOCKED|API key not valid/i.test(message);
+   if(!keyProblem)throw new Error(ocAuthErr(data));
+  }catch(error){
+   if(error instanceof TypeError){networkFailure=error;continue;}
+   throw error;
+  }
  }
+ if(networkFailure)throw new Error('Cannot reach Firebase Authentication from this connection. Check that identitytoolkit.googleapis.com is reachable, then try again. If it continues, the Firebase API key or network access must be checked.');
  throw new Error(ocAuthErr(lastData));
 }
 
