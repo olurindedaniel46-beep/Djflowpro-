@@ -4,7 +4,7 @@
  */
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const b64url=v=>btoa(String.fromCharCode(...new TextEncoder().encode(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
-const validUser=v=>typeof v==="string"&&/^[a-z0-9._]{3,30}$/.test(v);
+const validUser=v=>typeof v==="string"&&/^[a-z0-9][a-z0-9._-]{0,29}$/.test(v);
 const cleanId=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
 async function auth(req,env){
  const m=(req.headers.get("authorization")||"").match(/^Bearer (.+)$/i);if(!m)throw new Error("Sign in is required.");
@@ -92,7 +92,7 @@ export default {async fetch(req,env){
   if(url.pathname==="/v1/profile"&&req.method==="GET"){const p=await profile(env,token,user.uid);return reply({profile:p||null});}
   if(url.pathname==="/v1/profile"&&req.method==="POST"){
    const b=await req.json(),name=typeof b.name==="string"?b.name.trim():"",username=typeof b.username==="string"?b.username.trim().toLowerCase():"",phone=typeof b.phone==="string"?b.phone.trim().slice(0,30):"";
-   if(!name||name.length>40||!validUser(username))return reply({error:"Enter a name (max 40 characters) and a valid username."},400);
+   if(!name||name.length>40||!validUser(username))return reply({error:"Enter your name (max 40 characters) and use a username with letters, numbers, dots, hyphens or underscores."},400);
    if(await profile(env,token,user.uid))return reply({error:"This account already has a profile."},409);
    const path="usernames/"+username,claimUrl=env.FIREBASE_DATABASE_URL.replace(/\/$/,"")+"/"+path+".json",check=await fetch(claimUrl,{headers:{authorization:"Bearer "+token,"X-Firebase-ETag":"true"}}),current=await check.json().catch(()=>null),etag=check.headers.get("etag");
    if(!check.ok)throw new Error("Could not check username availability.");if(current)return reply({error:"That username is already taken."},409);

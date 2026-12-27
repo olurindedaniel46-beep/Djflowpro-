@@ -40,12 +40,19 @@ function appAuthUnlock(){
  appAccountRefresh();
  showPage('home');
 }
+function appAuthMakeUsername(name){
+ const typed=appAuthEl('appAuthUsername').value.trim().toLowerCase().replace(/^@/,'').replaceAll(' ','').replace(/[^a-z0-9._-]/g,'').replace(/^[._-]+|[._-]+$/g,'').slice(0,30);
+ if(typed)return typed;
+ const base=name.toLowerCase().replace(/[^a-z0-9]+/g,'.').split('.').filter(Boolean).join('.').slice(0,18)||'dj';
+ const uid=String((ocSession&&ocSession.uid)||'user').replace(/[^a-z0-9]/gi,'').slice(-6).toLowerCase()||'member';
+ return (base+'.'+uid).slice(0,30);
+}
 async function appCompleteProfile(){
  const name=appAuthEl('appAuthName').value.trim();
- const username=(appAuthEl('appAuthUsername').value.trim()||name.toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
+ const username=appAuthMakeUsername(name);
  const phone=appAuthEl('appAuthPhone').value.trim();
  if(!name){appAuthMessage('Enter your name.');return}
- if(!/^[a-z0-9._]{3,30}$/.test(username)){appAuthMessage('Username must be 3–30 letters, numbers, dots or underscores.');return}
+ if(!/^[a-z0-9][a-z0-9._-]{0,29}$/.test(username)){appAuthMessage('Use letters, numbers, dots, hyphens or underscores for your username.');return}
  const btn=appAuthEl('appAuthSubmit');btn.disabled=true;appAuthMessage('Saving your profile...');
  try{
   try{await ocCreateProfile(name,username,phone,ocSession.email)}catch(createError){
@@ -68,14 +75,14 @@ async function appSubmitAuth(){
  try{
   if(appAuthMode==='register'){
    const name=appAuthEl('appAuthName').value.trim();
-   const username=(appAuthEl('appAuthUsername').value.trim()||name.toLowerCase().split(' ').filter(Boolean).join('.')).toLowerCase().replace(/^@/,'');
+   const username=appAuthMakeUsername(name);
    const phone=appAuthEl('appAuthPhone').value.trim();
    if(!name)throw new Error('Enter your full name.');
-   if(!/^[a-z0-9._]{3,30}$/.test(username))throw new Error('Username must be 3–30 letters, numbers, dots or underscores.');
+   if(!/^[a-z0-9][a-z0-9._-]{0,29}$/.test(username))throw new Error('Use letters, numbers, dots, hyphens or underscores for your username.');
    if(password.length<6)throw new Error('Password must contain at least 6 characters.');
    appAuthMessage('Creating your account...');
    const data=await ocAuthCall('signUp',{email,password,returnSecureToken:true});ocSetSession(data);
-   appAuthEl('appAuthName').value=name;appAuthEl('appAuthUsername').value=username;appAuthEl('appAuthPhone').value=phone;
+   appAuthEl('appAuthName').value=name;appAuthEl('appAuthUsername').value=appAuthEl('appAuthUsername').value.trim();appAuthEl('appAuthPhone').value=phone;
    appAuthMode='profile';await appCompleteProfile();return;
   }
   appAuthMessage('Signing in...');
