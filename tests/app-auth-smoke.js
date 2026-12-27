@@ -11,7 +11,9 @@ const checks=[
  ['Chat sign-out signs out of the whole app',chat.includes("if(typeof appSignOut==='function'){appSignOut();return}")],
  ['App account provides global sign-out',auth.includes('function appSignOut()')],
  ['Registration creates the server-side DJ profile',auth.includes('await ocCreateProfile(name,username,phone,ocSession.email)')],
- ['Usernames follow the chat Worker policy',auth.includes('{3,30}')],
+ ['Username is optional and auto-generated from name plus account ID',auth.includes('function appAuthMakeUsername(name)')&&auth.includes("||'dj'")&&auth.includes('ocSession&&ocSession.uid')],
+ ['Usernames accept letters, numbers, dots, hyphens and underscores',auth.includes("/^[a-z0-9][a-z0-9._-]{0,29}$/")],
+ 
  ['Existing offline music storage remains in place',app.includes("indexedDB.open('djflow_db',1)")],
  ['No service-account private key is added to frontend',!(/BEGIN PRIVATE KEY/.test(app+auth+chat))]
 ];
