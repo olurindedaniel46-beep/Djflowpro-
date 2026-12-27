@@ -41,9 +41,9 @@ function appAuthUnlock(){
  showPage('home');
 }
 function appAuthMakeUsername(name){
- const typed=appAuthEl('appAuthUsername').value.trim().toLowerCase().replace(/^@/,'').replace(/\\s+/g,'.').replace(/[^a-z0-9._-]/g,'').replace(/^[._-]+|[._-]+$/g,'').slice(0,30);
+ const typed=appAuthEl('appAuthUsername').value.trim().toLowerCase().replace(/^@/,'').replaceAll(' ','').replace(/[^a-z0-9._-]/g,'').replace(/^[._-]+|[._-]+$/g,'').slice(0,30);
  if(typed)return typed;
- const base=name.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\\.+|\\.+$/g,'').slice(0,18)||'dj';
+ const base=name.toLowerCase().replace(/[^a-z0-9]+/g,'.').split('.').filter(Boolean).join('.').slice(0,18)||'dj';
  const uid=String((ocSession&&ocSession.uid)||'user').replace(/[^a-z0-9]/gi,'').slice(-6).toLowerCase()||'member';
  return (base+'.'+uid).slice(0,30);
 }
