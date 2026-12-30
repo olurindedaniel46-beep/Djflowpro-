@@ -22,7 +22,7 @@ async function adminToken(env){
 async function db(env,t,path,method="GET",value){
  if(path && path.split("/").some(p=>!p||p==="."||p===".."))throw new Error("Invalid database path.");
  const url=env.FIREBASE_DATABASE_URL.replace(/\/$/,"")+"/"+path+".json",r=await fetch(url,{method,headers:{authorization:"Bearer "+t,...(value===undefined?{}:{"content-type":"application/json"})},...(value===undefined?{}:{body:JSON.stringify(value)})});
- const d=await r.json().catch(()=>null);if(!r.ok)throw new Error("Database operation failed ("+r.status+").");return d;
+ const raw=await r.text();let d=null;try{d=raw?JSON.parse(raw):null;}catch{}if(!r.ok){const detail=typeof d?.error==="string"?d.error:(typeof d?.error?.message==="string"?d.error.message:"Firebase returned an unreadable error.");throw new Error("Database operation failed ("+r.status+"): "+String(detail).slice(0,240));}return d;
 }
 const dmId=(a,b)=>"dm_"+[a,b].sort().join("_");
 async function profile(env,t,uid){return uid?db(env,t,"profiles/"+uid):null;}
