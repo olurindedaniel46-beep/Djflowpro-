@@ -85,7 +85,7 @@ function flowReply(text) {
     return;
   }
 
-  if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/.test(t)
+  if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))[.!?]*$/.test(t)
       && !mins && !cat) {
     flowHello();
     return;
