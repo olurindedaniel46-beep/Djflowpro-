@@ -315,7 +315,7 @@ async function askFlowAI(question) {
       method: 'POST',
       cache: 'no-store',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'text/plain;charset=UTF-8'
       },
       body: JSON.stringify({
         message: flowContextForWorker(question)
