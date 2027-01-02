@@ -161,13 +161,8 @@ function flowReply(text) {
     return;
   }
 
-  if (!navigator.onLine) {
-    flowAdd(
-      "You're offline right now. I can still help plan music from your library and explain mixing. Connect to the internet for other questions.",
-      'flow'
-    );
-    return;
-  }
+  // Do not trust navigator.onLine as proof of internet access.
+  // Attempt the real Cloudflare request and report its actual result.
 
   const waiting = flowAdd('Flow is thinking... 💭', 'flow');
 
@@ -310,11 +305,7 @@ function flowContextForWorker(question) {
 /* TALK TO CLOUDFLARE WORKER */
 
 async function askFlowAI(question) {
-  if (!aiReady()) {
-    throw new Error(
-      'You are offline. Connect to the internet and try again.'
-    );
-  }
+  // Attempt the request even if Android reports navigator.onLine incorrectly.
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 35000);
@@ -322,6 +313,7 @@ async function askFlowAI(question) {
   try {
     const response = await fetch(FLOW_WORKER_URL, {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json'
       },
